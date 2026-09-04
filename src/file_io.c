@@ -6,6 +6,7 @@ void create_file (FILE* in, popsFile* file) {
 	store_header(file);
 	char line[120];
 	char* line_ptr;
+	char* pos;
 	Reg read;
 	read.rm = '0';
 	read.stack = -1;
@@ -13,11 +14,31 @@ void create_file (FILE* in, popsFile* file) {
 	fgets(line, sizeof(line), in);
 	while (fgets(line, sizeof(line), in)) {
 		line_ptr = line;
-		read.id = atoi(strsep(&line_ptr, ";"));     // If error, set to -1
-		read.idConn = atoi(strsep(&line_ptr, ";")); // If error, set to -1
-		read.vel = atoi(strsep(&line_ptr, ";"));    // If error, set to -1
-		read.unit = strsep(&line_ptr, ";")[0];      // If error, set to '$'
-		printf("%d %d %d %c\n", read.id, read.idConn, read.vel, read.unit);
+		// id
+		pos = strsep(&line_ptr, ";");
+		if (pos[0])
+			read.id = atoi(pos);
+		else
+			read.id = -1; // If not set, set to -1
+		// idConn
+		pos = strsep(&line_ptr, ";");
+		if (pos[0])
+			read.idConn = atoi(pos);
+		else
+			read.idConn = -1; // If not set, set to -1
+		// vel
+		pos = strsep(&line_ptr, ";");
+		if (pos[0])
+			read.vel = atoi(pos);
+		else
+			read.vel = -1; // If not set, set to -1
+		// unit
+		pos = strsep(&line_ptr, "\n");
+		if (pos[0])
+			read.unit = pos[0];
+		else
+			read.unit = '$'; // If not set, set to '$'
+		// printf("%d %d %d %c\n", read.id, read.idConn, read.vel, read.unit);
 		store_reg(file, &read);
 	}
 	file->head.intact = '1';
@@ -53,6 +74,69 @@ void store_reg (popsFile* file, Reg* neu) { // neu = new (alemão), mas sem keyw
 	fwrite(&neu->idConn, sizeof(int) , 1, file->file);
 	fwrite(&neu->vel,    sizeof(int) , 1, file->file);
 	fwrite(&neu->unit,   sizeof(char), 1, file->file);
+}
+
+void remove_reg (popsFile* file, int rrn) {
+	// Ignore, just for the compiler
+	if (rrn < 0)
+		file->head.intact = '0';
+	return;
+}
+
+void look_whole_file (popsFile* file, Reg* filter, Action action) {
+	if (action == DELETE) {
+		file->head.intact = '0';
+		store_header(file);
+	}
+	fseek(file->file, HEADER_SIZE, SEEK_SET);
+	char rm;
+	Reg current;
+	for (int i = 0; i < file->header.proxRRN; i++) {
+		fread(&current.rm    , sizeof(char), 1, file->file);
+		fread(&current.stack , sizeof(int) , 1, file->file);
+		fread(&current.id    , sizeof(int) , 1, file->file);
+		fread(&current.idConn, sizeof(int) , 1, file->file);
+		fread(&current.vel   , sizeof(int) , 1, file->file);
+		fread(&current.unit  , sizeof(char), 1, file->file);
+		if (current.rm == '1' || !filter_by_fields(&current, filter))
+			continue;
+		switch (action) {
+		case DELETE:
+			remove_reg(file, i);
+			break;
+		case PRINT:
+			print_reg(&current);
+			break;
+		defaul:
+			printf("Congrats, dear programmer\nYou did something wrong\n");
+			exit(0);
+			break;
+		}
+	}
+
+}
+
+void print_reg (Reg* reg) {
+	// id
+	if (reg->id == -1)
+		printf("NULO ");
+	else
+		printf("%d ", reg->id);
+	// idConn
+	if (reg->idConn == -1)
+		printf("NULO ");
+	else
+		printf("%d ", reg->idConn);
+	// vel
+	if (reg->vel == -1)
+		printf("NULO ");
+	else
+		printf("%d ", reg->vel);
+	// unit
+	if (reg->unit == '$')
+		printf("NULO\n");
+	else
+		printf("\"%c\"\n", reg->unit);
 }
 
 // Remoção de registros
