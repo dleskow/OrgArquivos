@@ -1,19 +1,28 @@
-#include<stdio.h>
+#include "headers/file_io.h"
 
 int main(int argc, char* argv[]) {
-	FILE* database;
-	// Aceita arquivo pela linha de comando; else, abre o padrão
-	if (argc > 2) {
-		printf("Not sure what are you trying to do...\n");
-		return 0;
-	}
-	if (argc == 2)
-		database = fopen(argv[1], "r");
-	else 
-		database = fopen("conectaPoPs.csv", "r");
-	if (!database) {
-		printf("Failed to open file\n");
-		exit(0);
+	FILE* input;
+	popsFile file;
+	char name_input[40];
+	int funct; // Funcionalidades
+	while (scanf("%d", &funct) == 1) {
+		switch (funct) {
+		case 1:
+			scanf("%s%s", name_input, file.name);
+			input = fopen(name_input, "r");
+			file.file = fopen(file.name, "w");
+			if (!input || !file.file) {
+				printf("Error opening file\n");
+				exit(0);
+			}
+			create_file(input, &file);
+			fclose(input);
+			fclose(file.file);
+			break;
+		default:
+			printf("Erro: funcionalidade não reconhecida\n");
+			break;
+		}
 	}
 	return 0;
 }
