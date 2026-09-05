@@ -1,5 +1,6 @@
 .gdb_history
 notes
+gen_test
 storage
 test*
 *.bin
