@@ -1,7 +1,7 @@
 #include "headers/fornecidas.h"
 
 /*
- * Você não precisa entender o código dessa função.
+ * Você não precisa entender o código dessa função. --> ~= checksum
  *
  * Use essa função para comparação no run.codes.
  * Lembre-se de ter fechado (fclose) o arquivo anteriormente.

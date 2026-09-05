@@ -3,23 +3,23 @@
 // Busca por campo
 void search_by_field (popsFile* file, Reg* filter, Reg* update, Action action) {
 	if (action == DELETE || action == UPDATE) {
-		file->head.intact = '0';
+		file->head.status = '0';
 		store_header(file);
 	}
 	fseek(file->file, HEADER_SIZE, SEEK_SET);
 	Reg current;
 	bool any_register = false;
 	for (int i = 0; i < file->head.proxRRN-1; i++) {
-		fread(&current.rm,     sizeof(char), 1, file->file);
-		if (current.rm == '1') {
+		fread(&current.removido,        sizeof(char), 1, file->file);
+		if (current.removido == '1') {
 			fseek(file->file, REG_SIZE-sizeof(char), SEEK_CUR);
 			continue;
 		}
-		fseek(file->file, sizeof(int), SEEK_CUR); // Skips stack
-		fread(&current.id,     sizeof(int) , 1, file->file);
-		fread(&current.idConn, sizeof(int) , 1, file->file);
-		fread(&current.vel,    sizeof(int) , 1, file->file);
-		fread(&current.unit,   sizeof(char), 1, file->file);
+		fseek(file->file, sizeof(int), SEEK_CUR); // Skips encadeamentoPilha
+		fread(&current.idPoPs,          sizeof(int) , 1, file->file);
+		fread(&current.idPoPsConectado, sizeof(int) , 1, file->file);
+		fread(&current.velocidade,      sizeof(int) , 1, file->file);
+		fread(&current.unidadeMedida,   sizeof(char), 1, file->file);
 		if (!filter_by_field(&current, filter))
 			continue;
 		any_register = true;
@@ -42,23 +42,23 @@ void search_by_field (popsFile* file, Reg* filter, Reg* update, Action action) {
 	if (action == PRINT && !any_register)
 		printf("Registro inexistente\n");
 	if (action == DELETE || action == UPDATE) {
-		file->head.intact = '1';
+		file->head.status = '1';
 		store_header(file);
 	}
 }
 
 bool filter_by_field (Reg* reg, Reg* filter) {
 	// id
-	if (filter->id != NO_FILTER_INT && reg->id != filter->id)
+	if (filter->idPoPs != NO_FILTER_INT && reg->idPoPs != filter->idPoPs)
 		return false;
-	// idConn
-	if (filter->idConn != NO_FILTER_INT && reg->idConn != filter->idConn)
+	// idPoPsConectado
+	if (filter->idPoPsConectado != NO_FILTER_INT && reg->idPoPsConectado != filter->idPoPsConectado)
 		return false;
-	// vel
-	if (filter->vel != NO_FILTER_INT && reg->vel != filter->vel)
+	// velocidade
+	if (filter->velocidade != NO_FILTER_INT && reg->velocidade != filter->velocidade)
 		return false;
-	// unit
-	if (filter->unit != NO_FILTER_CHAR && reg->unit != filter->unit)
+	// unidadeMedida
+	if (filter->unidadeMedida != NO_FILTER_CHAR && reg->unidadeMedida != filter->unidadeMedida)
 		return false;
 	return true;
 }
@@ -71,24 +71,24 @@ void read_fields (Reg* reg) {
 		scanf("%s%s", field, value);
 		if (strstr(field, "vel")) {
 			if (strstr(value, "NULO"))
-				reg->vel = -1; // If not set, set to -1
+				reg->velocidade = -1; // If not set, set to -1
 			else
-				reg->vel = atoi(value);
+				reg->velocidade = atoi(value);
 		} else if (strstr(field, "unid")) {
 			if (strstr(value, "NULO"))
-				reg->unit = '$'; // If not set, set to $
+				reg->unidadeMedida = '$'; // If not set, set to $
 			else
-				reg->unit = value[1]; // Just skip the 1st "
+				reg->unidadeMedida = value[1]; // Just skip the 1st "
 		} else if (strstr(field, "Conec")) {
 			if (strstr(value, "NULO"))
-				reg->idConn = -1; // If not set, set to -1
+				reg->idPoPsConectado = -1; // If not set, set to -1
 			else
-				reg->idConn = atoi(value);
+				reg->idPoPsConectado = atoi(value);
 		} else if (strstr(field, "id")) {
 			if (strstr(value, "NULO"))
-				reg->id = -1; // If not set, set to -1
+				reg->idPoPs = -1; // If not set, set to -1
 			else
-				reg->id = atoi(value);
+				reg->idPoPs = atoi(value);
 		}
 	}
 }
@@ -96,7 +96,7 @@ void read_fields (Reg* reg) {
 // Busca por RRN
 void search_by_RRN (popsFile* file, int rrn, Action action) {
 //	if (action == DELETE) {
-//		file->head.intact = '0';
+//		file->head.status = '0';
 //		store_header(file);
 //	}
 	if (rrn >= file->head.proxRRN) {
@@ -105,16 +105,16 @@ void search_by_RRN (popsFile* file, int rrn, Action action) {
 	}
 	fseek(file->file, HEADER_SIZE + REG_SIZE * rrn, SEEK_SET);
 	Reg reg;
-	fread(&reg.rm    , sizeof(char) , 1, file->file);
-	if (reg.rm == '1')
+	fread(&reg.removido    , sizeof(char) , 1, file->file);
+	if (reg.removido == '1')
 		printf("Registro inexistente.\n");
 	else switch (action) {
 		case PRINT:
-			fseek(file->file, sizeof(int), SEEK_CUR); // Skips stack
-			fread(&reg.id,     sizeof(int) , 1, file->file);
-			fread(&reg.idConn, sizeof(int) , 1, file->file);
-			fread(&reg.vel,    sizeof(int) , 1, file->file);
-			fread(&reg.unit,   sizeof(char), 1, file->file);
+			fseek(file->file,           sizeof(int), SEEK_CUR); // Skips encadeamentoPilha
+			fread(&reg.idPoPs,          sizeof(int) , 1, file->file);
+			fread(&reg.idPoPsConectado, sizeof(int) , 1, file->file);
+			fread(&reg.velocidade,      sizeof(int) , 1, file->file);
+			fread(&reg.unidadeMedida,   sizeof(char), 1, file->file);
 			print_reg(&reg);
 			break;
 		defaul:
@@ -123,7 +123,7 @@ void search_by_RRN (popsFile* file, int rrn, Action action) {
 			break;
 		}
 //	if (action == DELETE) {
-//		file->head.intact = '1';
+//		file->head.status = '1';
 //		store_header(file);
 //	}
 }

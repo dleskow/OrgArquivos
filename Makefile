@@ -3,4 +3,4 @@ all:
 run:
 	./storage
 zip:
-	zip orgArq.zip Makefile conectaPoPs.csv -r src/
+	zip orgArq.zip Makefile -r src/

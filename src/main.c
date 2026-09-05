@@ -70,7 +70,7 @@ int main(int argc, char* argv[]) {
 		case 6:
 			scanf("%s", file.name);
 			open_file(&file, "r+"); // Reads and writes without truncating
-			file.head.intact = '0';
+			file.head.status = '0';
 			store_header(&file);
 			scanf("%d", &searches);
 			for (int i = 0; i < searches; i++) {
@@ -78,7 +78,7 @@ int main(int argc, char* argv[]) {
 				read_reg(&update);
 				store_reg(&file, &update);
 			}
-			file.head.intact = '1';
+			file.head.status = '1';
 			store_header(&file);
 			fclose(file.file);
 			BinarioNaTela(file.name);
