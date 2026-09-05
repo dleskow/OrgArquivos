@@ -1,4 +1,11 @@
 #include <stdio.h>  // FILE struct
+#include <stdbool.h>
+
+#ifndef FILE_STRUCT_HEADERS
+#define FILE_STRUCT_HEADERS
+
+#define NO_FILTER_INT -2
+#define NO_FILTER_CHAR '*'
 
 // 17 bytes
 #define HEADER_SIZE 17
@@ -27,3 +34,5 @@ typedef struct {
 	FILE* file;
 	Header head;
 } popsFile;
+
+#endif

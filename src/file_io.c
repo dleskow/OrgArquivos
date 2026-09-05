@@ -2,47 +2,64 @@
 
 // Inserção no arquivo
 void create_file (FILE* in, popsFile* file) {
-	file->head = (Header){'0', -1, 0, 0, 0};
+	file->head = (Header){'0', -1, 1, 0, 0};
 	store_header(file);
 	char line[120];
 	char* line_ptr;
 	char* pos;
-	Reg read;
-	read.rm = '0';
-	read.stack = -1;
-	// +1 para pular o header
+	Reg read = {'0', -1, -1, -1, -1, '$'}; // Standard values
+	// +1 para pular o header do .csv
 	fgets(line, sizeof(line), in);
 	while (fgets(line, sizeof(line), in)) {
 		line_ptr = line;
 		// id
-		pos = strsep(&line_ptr, ";");
+		pos = strsep(&line_ptr, ",");
 		if (pos[0])
 			read.id = atoi(pos);
-		else
-			read.id = -1; // If not set, set to -1
 		// idConn
-		pos = strsep(&line_ptr, ";");
+		pos = strsep(&line_ptr, ",");
 		if (pos[0])
 			read.idConn = atoi(pos);
-		else
-			read.idConn = -1; // If not set, set to -1
 		// vel
-		pos = strsep(&line_ptr, ";");
+		pos = strsep(&line_ptr, ",");
 		if (pos[0])
 			read.vel = atoi(pos);
-		else
-			read.vel = -1; // If not set, set to -1
 		// unit
 		pos = strsep(&line_ptr, "\n");
 		if (pos[0])
 			read.unit = pos[0];
-		else
-			read.unit = '$'; // If not set, set to '$'
 		// printf("%d %d %d %c\n", read.id, read.idConn, read.vel, read.unit);
 		store_reg(file, &read);
 	}
 	file->head.intact = '1';
 	store_header(file);
+}
+
+// Abre o arquivo e puxa o cabeçalho, quando cabível
+void open_file (popsFile* file, char mode[]) {
+	file->file = fopen(file->name, mode);
+	if (!file->file) {
+		printf("Falha no processamento do arquivo.\n");
+		exit(0);
+	}
+	if (strstr(mode, "w"))
+		return;
+
+	read_header(file);
+	if (file->head.intact != '1') {
+		printf("Falha no processamento do arquivo.\n");
+		exit(0);
+	}
+}
+
+// Lê o cabeçalho
+void read_header (popsFile* file) {
+	fseek(file->file, 0, SEEK_SET);
+	fread(&file->head.intact,   sizeof(char), 1, file->file);
+	fread(&file->head.stack,    sizeof(int) , 1, file->file);
+	fread(&file->head.proxRRN,  sizeof(int) , 1, file->file);
+	fread(&file->head.nDelRegs, sizeof(int) , 1, file->file);
+	fread(&file->head.nPairs,   sizeof(int) , 1, file->file);
 }
 
 // Grava o cabeçalho
@@ -55,65 +72,82 @@ void store_header (popsFile* file) {
 	fwrite(&file->head.nPairs,   sizeof(int) , 1, file->file);
 }
 
+// Apenas escreve os valores no registro
+void write_reg (popsFile* file, Reg* reg) {
+	fwrite(&reg->rm,     sizeof(char), 1, file->file);
+	fwrite(&reg->stack,  sizeof(int) , 1, file->file);
+	fwrite(&reg->id,     sizeof(int) , 1, file->file);
+	fwrite(&reg->idConn, sizeof(int) , 1, file->file);
+	fwrite(&reg->vel,    sizeof(int) , 1, file->file);
+	fwrite(&reg->unit,   sizeof(char), 1, file->file);
+}
+
+// Atualiza um registro
+void update_reg (popsFile* file, Reg* reg, int rrn) {
+	fseek(file->file, HEADER_SIZE + REG_SIZE * rrn + sizeof(char) + sizeof(int), SEEK_SET);
+	// id
+	if (reg->id     == NO_FILTER_INT)
+		fseek(file->file, sizeof(int), SEEK_CUR);
+	else
+		fwrite(&reg->id,     sizeof(int) , 1, file->file);
+	// idConn
+	if (reg->idConn == NO_FILTER_INT)
+		fseek(file->file, sizeof(int), SEEK_CUR);
+	else
+		fwrite(&reg->idConn, sizeof(int) , 1, file->file);
+	// vel
+	if (reg->vel    == NO_FILTER_INT)
+		fseek(file->file, sizeof(int), SEEK_CUR);
+	else
+		fwrite(&reg->vel,    sizeof(int) , 1, file->file);
+	// unit
+	if (reg->unit   == NO_FILTER_CHAR)
+		fseek(file->file, sizeof(char), SEEK_CUR);
+	else
+		fwrite(&reg->unit,   sizeof(char), 1, file->file);
+}
+
 // Grava um novo registro
 void store_reg (popsFile* file, Reg* neu) { // neu = new (alemão), mas sem keyword reservada
 	int rrn = file->head.stack;
 	file->head.nPairs++;
 	if (rrn == -1)
 		rrn = file->head.proxRRN++;
-	fseek(file->file, HEADER_SIZE + REG_SIZE*rrn, SEEK_SET);
+	fseek(file->file, HEADER_SIZE + REG_SIZE * rrn, SEEK_SET);
 	if (file->head.stack != -1) {
-		fseek(file->file, sizeof(char), SEEK_CUR);
+		fseek(file->file, sizeof(char), SEEK_CUR); // Skip intact field
 		fread(&file->head.stack, sizeof(int), 1, file->file);
 		file->head.nDelRegs--;
 		fseek(file->file, -1*(sizeof(char)+sizeof(int)), SEEK_CUR);
 	}
-	fwrite(&neu->rm,     sizeof(char), 1, file->file);
-	fwrite(&neu->stack,  sizeof(int) , 1, file->file);
-	fwrite(&neu->id,     sizeof(int) , 1, file->file);
-	fwrite(&neu->idConn, sizeof(int) , 1, file->file);
-	fwrite(&neu->vel,    sizeof(int) , 1, file->file);
-	fwrite(&neu->unit,   sizeof(char), 1, file->file);
+	write_reg(file, neu);
 }
 
+// Remove registro
 void remove_reg (popsFile* file, int rrn) {
-	// Ignore, just for the compiler
-	if (rrn < 0)
-		file->head.intact = '0';
-	return;
+	fseek(file->file, HEADER_SIZE + REG_SIZE * rrn, SEEK_SET);
+	Reg rm = (Reg){'1', file->head.stack, -1, -1, -1, '$'};
+	file->head.stack = rrn;
+	file->head.nDelRegs++;
+	file->head.nPairs--;
+	write_reg(file, &rm);
 }
 
-void look_whole_file (popsFile* file, Reg* filter, Action action) {
-	if (action == DELETE) {
-		file->head.intact = '0';
-		store_header(file);
-	}
-	fseek(file->file, HEADER_SIZE, SEEK_SET);
-	char rm;
-	Reg current;
-	for (int i = 0; i < file->header.proxRRN; i++) {
-		fread(&current.rm    , sizeof(char), 1, file->file);
-		fread(&current.stack , sizeof(int) , 1, file->file);
-		fread(&current.id    , sizeof(int) , 1, file->file);
-		fread(&current.idConn, sizeof(int) , 1, file->file);
-		fread(&current.vel   , sizeof(int) , 1, file->file);
-		fread(&current.unit  , sizeof(char), 1, file->file);
-		if (current.rm == '1' || !filter_by_fields(&current, filter))
-			continue;
-		switch (action) {
-		case DELETE:
-			remove_reg(file, i);
-			break;
-		case PRINT:
-			print_reg(&current);
-			break;
-		defaul:
-			printf("Congrats, dear programmer\nYou did something wrong\n");
-			exit(0);
-			break;
-		}
-	}
-
+void read_reg (Reg* reg) {
+	*reg = (Reg){'0', -1, -1, -1, -1, '$'};
+	char value[40];
+	scanf("%s", value);
+	if (!strstr(value, "NULO"))
+		reg->id = atoi(value);
+	scanf("%s", value);
+	if (!strstr(value, "NULO"))
+		reg->idConn = atoi(value);
+	scanf("%s", value);
+	if (!strstr(value, "NULO"))
+		reg->vel = atoi(value);
+	scanf("%s", value);
+	if (!strstr(value, "NULO"))
+		reg->unit = value[1]; // Just skip the 1st "
 }
 
 void print_reg (Reg* reg) {
@@ -139,4 +173,16 @@ void print_reg (Reg* reg) {
 		printf("\"%c\"\n", reg->unit);
 }
 
-// Remoção de registros
+void print_header (popsFile* file) {
+	printf( "Intact:   \"%c\"\n"
+		"Stack:    %d\n"
+		"proxRRN:  %d\n"
+		"nDelRegs: %d\n"
+		"nPairs:   %d\n\n",
+		file->head.intact,
+		file->head.stack,
+		file->head.proxRRN,
+		file->head.nDelRegs,
+		file->head.nPairs
+	);
+}
