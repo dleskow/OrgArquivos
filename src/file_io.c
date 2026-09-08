@@ -2,7 +2,7 @@
 
 // Inserção no arquivo
 void create_file (FILE* in, popsFile* file) {
-	file->head = (Header){'0', -1, 1, 0, 0};
+	file->head = (Header){'0', -1, 0, 0, 0};
 	store_header(file);
 	char line[120];
 	char* line_ptr;
@@ -124,13 +124,15 @@ void store_reg (popsFile* file, Reg* neu) { // neu = new (alemão), mas sem keyw
 }
 
 // Remove registro
-void remove_reg (popsFile* file, int rrn) {
+void remove_reg(popsFile *file, int rrn) {
 	fseek(file->file, HEADER_SIZE + REG_SIZE * rrn, SEEK_SET);
-	Reg rm = (Reg){'1', file->head.topoPilha, -1, -1, -1, '$'};
+	char status_rem = '1';
+	int encad = file->head.topoPilha;
+	fwrite(&status_rem, sizeof(char), 1, file->file);
+	fwrite(&encad, sizeof(int), 1, file->file);
 	file->head.topoPilha = rrn;
 	file->head.nroRegRem++;
 	file->head.nroPares--;
-	write_reg(file, &rm);
 }
 
 void read_reg (Reg* reg) {

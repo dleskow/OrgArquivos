@@ -9,7 +9,7 @@ void search_by_field (popsFile* file, Reg* filter, Reg* update, Action action) {
 	fseek(file->file, HEADER_SIZE, SEEK_SET);
 	Reg current;
 	bool any_register = false;
-	for (int i = 0; i < file->head.proxRRN-1; i++) {
+	for (int i = 0; i < file->head.proxRRN; i++) {
 		fread(&current.removido,        sizeof(char), 1, file->file);
 		if (current.removido == '1') {
 			fseek(file->file, REG_SIZE-sizeof(char), SEEK_CUR);
