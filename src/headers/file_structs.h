@@ -28,7 +28,7 @@ typedef struct {
 	char unidadeMedida;    // Unidade de medida
 } Reg;
 
-// Auxiliary
+// Ajuda na manipulação do arquivo
 typedef struct {
 	char name[40];
 	FILE* file;

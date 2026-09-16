@@ -73,16 +73,6 @@ void store_header (popsFile* file) {
 	fwrite(&file->head.nroPares,  sizeof(int) , 1, file->file);
 }
 
-// Apenas escreve os valores no registro
-void write_reg (popsFile* file, Reg* reg) {
-	fwrite(&reg->removido,          sizeof(char), 1, file->file);
-	fwrite(&reg->encadeamentoPilha, sizeof(int) , 1, file->file);
-	fwrite(&reg->idPoPs,            sizeof(int) , 1, file->file);
-	fwrite(&reg->idPoPsConectado,   sizeof(int) , 1, file->file);
-	fwrite(&reg->velocidade,        sizeof(int) , 1, file->file);
-	fwrite(&reg->unidadeMedida,     sizeof(char), 1, file->file);
-}
-
 // Atualiza um registro
 void update_reg (popsFile* file, Reg* reg, int rrn) {
 	fseek(file->file, HEADER_SIZE + REG_SIZE * rrn + sizeof(char) + sizeof(int), SEEK_SET);
@@ -121,7 +111,12 @@ void store_reg (popsFile* file, Reg* neu) { // neu = new (alemão), mas sem keyw
 		file->head.nroRegRem--;
 		fseek(file->file, -1 * (sizeof(char)+sizeof(int)), SEEK_CUR);
 	}
-	write_reg(file, neu);
+	fwrite(&neu->removido,          sizeof(char), 1, file->file);
+	fwrite(&neu->encadeamentoPilha, sizeof(int) , 1, file->file);
+	fwrite(&neu->idPoPs,            sizeof(int) , 1, file->file);
+	fwrite(&neu->idPoPsConectado,   sizeof(int) , 1, file->file);
+	fwrite(&neu->velocidade,        sizeof(int) , 1, file->file);
+	fwrite(&neu->unidadeMedida,     sizeof(char), 1, file->file);
 }
 
 // Remove registro
@@ -131,12 +126,11 @@ void remove_reg(popsFile* file, int rrn) {
 	int encad = file->head.topoPilha;
 	fwrite(&status_rem, sizeof(char), 1, file->file);
 	fwrite(&encad, sizeof(int), 1, file->file);
-	fwrite("$$$$$$$$$$$$$", 13*sizeof(char), 1, file->file);
-	//Reg rm = (Reg){'1', file->head.topoPilha, -1, -1, -1, '$'};
+	// Usar memset()?
+	fwrite("$$$$$$$$$$$$$", 1, sizeof(char) + 3*sizeof(int), file->file);
 	file->head.topoPilha = rrn;
 	file->head.nroRegRem++;
-	//file->head.nroPares--;
-	//write_reg(file, &rm);
+	// file->head.nroPares--;
 }
 
 void read_reg (Reg* reg) {

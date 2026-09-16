@@ -3,15 +3,20 @@
 #include "headers/fornecidas.h"
 
 int main(int argc, char* argv[]) {
+	// Arquivo
 	FILE* input;
 	popsFile file;
 	char name_input[40];
-	int funct; // Funcionalidades
+	// Funcionalidades
+	int funct;
+	// Argumentos das funcionalidades
 	Reg empty_reg = (Reg){'0', -1, NO_FILTER_INT, NO_FILTER_INT, NO_FILTER_INT, NO_FILTER_CHAR};
 	Reg filter, update;
 	int searches, rrn;
+	// Joga para a funcionalidade pedida
 	while (scanf("%d", &funct) == 1) {
 		switch (funct) {
+		// .csv --> .bin
 		case 1:
 			scanf("%s%s", name_input, file.name);
 			input = fopen(name_input, "r");
@@ -25,6 +30,7 @@ int main(int argc, char* argv[]) {
 			fclose(file.file);
 			BinarioNaTela(file.name);
 			break;
+		// Printa tudo do .bin
 		case 2:
 			scanf("%s", file.name);
 			open_file(&file, "r");
@@ -32,6 +38,7 @@ int main(int argc, char* argv[]) {
 			search_by_field(&file, &filter, NULL, PRINT);
 			fclose(file.file);
 			break;
+		// Print por valor do campo
 		case 3:
 			scanf("%s", file.name);
 			open_file(&file, "r");
@@ -39,13 +46,12 @@ int main(int argc, char* argv[]) {
 			for (int i = 0; i < searches; i++) {
 				filter = empty_reg;
 				read_fields(&filter);
-				// printf("Filter:\n\t");
-				// print_reg(&filter);
 				search_by_field(&file, &filter, NULL, PRINT);
 				printf("\n");
 			}
 			fclose(file.file);
 			break;
+		// Printa por RRN
 		case 4:
 			scanf("%s", file.name);
 			open_file(&file, "r");
@@ -53,6 +59,7 @@ int main(int argc, char* argv[]) {
 			search_by_RRN(&file, rrn, PRINT);
 			fclose(file.file);
 			break;
+		// Deleção por valor do campo
 		case 5:
 			scanf("%s", file.name);
 			open_file(&file, "r+"); // Reads and writes without truncating
@@ -63,10 +70,10 @@ int main(int argc, char* argv[]) {
 				read_fields(&filter);
 				search_by_field(&file, &filter, NULL, DELETE);
 			}
-			// print_header(&file);
 			fclose(file.file);
 			BinarioNaTela(file.name);
 			break;
+		// Inserção de novos registros
 		case 6:
 			scanf("%s", file.name);
 			open_file(&file, "r+"); // Reads and writes without truncating
@@ -83,6 +90,7 @@ int main(int argc, char* argv[]) {
 			fclose(file.file);
 			BinarioNaTela(file.name);
 			break;
+		// Update por valor do campo
 		case 7:
 			scanf("%s", file.name);
 			open_file(&file, "r+");
@@ -92,10 +100,6 @@ int main(int argc, char* argv[]) {
 				read_fields(&filter);
 				update = empty_reg;
 				read_fields(&update);
-				// printf("Filter:\n\t");
-				// print_reg(&filter);
-				// printf("Updates:\n\t");
-				// print_reg(&update);
 				search_by_field(&file, &filter, &update, UPDATE);
 			}
 			fclose(file.file);
