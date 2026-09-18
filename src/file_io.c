@@ -126,8 +126,11 @@ void remove_reg(popsFile* file, int rrn) {
 	int encad = file->head.topoPilha;
 	fwrite(&status_rem, sizeof(char), 1, file->file);
 	fwrite(&encad, sizeof(int), 1, file->file);
-	// Usar memset()?
-	fwrite("$$$$$$$$$$$$$", 1, sizeof(char) + 3*sizeof(int), file->file);
+	// Definido a tempo de compilação
+	const int garbage_len = sizeof(char) + 3*sizeof(int);
+	char buf[garbage_len];
+	memset(buf, '$', garbage_len);
+	fwrite(buf, garbage_len, 1, file->file);
 	file->head.topoPilha = rrn;
 	file->head.nroRegRem++;
 	// file->head.nroPares--;

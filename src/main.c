@@ -24,7 +24,7 @@ int main(int argc, char* argv[]) {
 				printf("Falha no processamento do arquivo.\n");
 				exit(0);
 			}
-			open_file(&file, "w");
+			open_file(&file, "wb");
 			create_file(input, &file);
 			fclose(input);
 			fclose(file.file);
@@ -33,7 +33,7 @@ int main(int argc, char* argv[]) {
 		// Printa tudo do .bin
 		case 2:
 			scanf("%s", file.name);
-			open_file(&file, "r");
+			open_file(&file, "rb");
 			filter = empty_reg;
 			search_by_field(&file, &filter, NULL, PRINT);
 			fclose(file.file);
@@ -41,7 +41,7 @@ int main(int argc, char* argv[]) {
 		// Print por valor do campo
 		case 3:
 			scanf("%s", file.name);
-			open_file(&file, "r");
+			open_file(&file, "rb");
 			scanf("%d", &searches);
 			for (int i = 0; i < searches; i++) {
 				filter = empty_reg;
@@ -54,7 +54,7 @@ int main(int argc, char* argv[]) {
 		// Printa por RRN
 		case 4:
 			scanf("%s", file.name);
-			open_file(&file, "r");
+			open_file(&file, "rb");
 			scanf("%d", &rrn);
 			search_by_RRN(&file, rrn, PRINT);
 			fclose(file.file);
@@ -62,7 +62,7 @@ int main(int argc, char* argv[]) {
 		// Deleção por valor do campo
 		case 5:
 			scanf("%s", file.name);
-			open_file(&file, "r+"); // Reads and writes without truncating
+			open_file(&file, "rb+"); // Reads and writes without truncating
 			scanf("%d", &searches);
 			// print_header(&file);
 			for (int i = 0; i < searches; i++) {
@@ -76,7 +76,7 @@ int main(int argc, char* argv[]) {
 		// Inserção de novos registros
 		case 6:
 			scanf("%s", file.name);
-			open_file(&file, "r+"); // Reads and writes without truncating
+			open_file(&file, "rb+"); // Reads and writes without truncating
 			file.head.status = '0';
 			store_header(&file);
 			scanf("%d", &searches);
@@ -93,7 +93,7 @@ int main(int argc, char* argv[]) {
 		// Update por valor do campo
 		case 7:
 			scanf("%s", file.name);
-			open_file(&file, "r+");
+			open_file(&file, "rb+");
 			scanf("%d", &searches);
 			for (int i = 0; i < searches; i++) {
 				filter = empty_reg;
