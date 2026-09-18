@@ -33,7 +33,7 @@ void search_by_field (popsFile* file, Reg* filter, Reg* update, Action action) {
 		case UPDATE:
 			update_reg(file, update, i);
 			break;
-		defaul:
+		default:
 			printf("Congrats, dear programmer\nYou did something wrong\n");
 			exit(0);
 			break;
