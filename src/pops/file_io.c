@@ -1,13 +1,13 @@
 #include "headers/file_io.h"
 
 // Inserção no arquivo
-void create_file (FILE* in, popsFile* file) {
-	file->head = (Header){'0', -1, 0, 0, 0};
-	store_header(file);
+void create_pops_file (FILE* in, popsFile* file) {
+	file->head = (popsHeader){'0', -1, 0, 0, 0};
+	store_pops_header(file);
 	char line[120];
 	char* line_ptr;
 	char* pos;
-	Reg read = {'0', -1, -1, -1, -1, '$'}; // Standard values
+	popsReg read = {'0', -1, -1, -1, -1, '$'}; // Standard values
 	// +1 para pular o header do .csv
 	fgets(line, sizeof(line), in);
 	while (fgets(line, sizeof(line), in)) {
@@ -29,15 +29,15 @@ void create_file (FILE* in, popsFile* file) {
 		if (pos[0])
 			read.unidadeMedida = pos[0];
 		// printf("%d %d %d %c\n", read.idPoPs, read.idPoPsConectado, read.velocidade, read.unidadeMedida);
-		store_reg(file, &read);
+		store_pops_reg(file, &read);
 		file->head.nroPares++;
 	}
 	file->head.status = '1';
-	store_header(file);
+	store_pops_header(file);
 }
 
 // Abre o arquivo e puxa o cabeçalho, quando cabível
-void open_file (popsFile* file, char mode[]) {
+void open_pops_file (popsFile* file, char mode[]) {
 	file->file = fopen(file->name, mode);
 	if (!file->file) {
 		printf("Falha no processamento do arquivo.\n");
@@ -46,7 +46,7 @@ void open_file (popsFile* file, char mode[]) {
 	if (strstr(mode, "w"))
 		return;
 
-	read_header(file);
+	read_pops_header(file);
 	if (file->head.status != '1') {
 		printf("Falha no processamento do arquivo.\n");
 		exit(0);
@@ -54,7 +54,7 @@ void open_file (popsFile* file, char mode[]) {
 }
 
 // Lê o cabeçalho
-void read_header (popsFile* file) {
+void read_pops_header (popsFile* file) {
 	fseek(file->file, 0, SEEK_SET);
 	fread(&file->head.status,    sizeof(char), 1, file->file);
 	fread(&file->head.topoPilha, sizeof(int) , 1, file->file);
@@ -64,7 +64,7 @@ void read_header (popsFile* file) {
 }
 
 // Grava o cabeçalho
-void store_header (popsFile* file) {
+void store_pops_header (popsFile* file) {
 	fseek(file->file, 0, SEEK_SET);
 	fwrite(&file->head.status,    sizeof(char), 1, file->file);
 	fwrite(&file->head.topoPilha, sizeof(int) , 1, file->file);
@@ -74,8 +74,8 @@ void store_header (popsFile* file) {
 }
 
 // Atualiza um registro
-void update_reg (popsFile* file, Reg* reg, int rrn) {
-	fseek(file->file, HEADER_SIZE + REG_SIZE * rrn + sizeof(char) + sizeof(int), SEEK_SET);
+void update_pops_reg (popsFile* file, popsReg* reg, int rrn) {
+	fseek(file->file, CONECTA_HEADER_SIZE + CONECTA_REG_SIZE * rrn + sizeof(char) + sizeof(int), SEEK_SET);
 	// id
 	if (reg->idPoPs     == NO_FILTER_INT)
 		fseek(file->file, sizeof(int), SEEK_CUR);
@@ -99,12 +99,12 @@ void update_reg (popsFile* file, Reg* reg, int rrn) {
 }
 
 // Grava um novo registro
-void store_reg (popsFile* file, Reg* neu) { // neu = new (alemão), mas sem keyword reservada
+void store_pops_reg (popsFile* file, popsReg* neu) { // neu = new (alemão), mas sem keyword reservada
 	int rrn = file->head.topoPilha;
 	// file->head.nroPares++;
 	if (rrn == -1)
 		rrn = file->head.proxRRN++;
-	fseek(file->file, HEADER_SIZE + REG_SIZE * rrn, SEEK_SET);
+	fseek(file->file, CONECTA_HEADER_SIZE + CONECTA_REG_SIZE * rrn, SEEK_SET);
 	if (file->head.topoPilha != -1) {
 		fseek(file->file, sizeof(char), SEEK_CUR); // Skip status field
 		fread(&file->head.topoPilha, sizeof(int), 1, file->file);
@@ -120,8 +120,8 @@ void store_reg (popsFile* file, Reg* neu) { // neu = new (alemão), mas sem keyw
 }
 
 // Remove registro
-void remove_reg(popsFile* file, int rrn) {
-	fseek(file->file, HEADER_SIZE + REG_SIZE * rrn, SEEK_SET);
+void remove_pops_reg(popsFile* file, int rrn) {
+	fseek(file->file, CONECTA_HEADER_SIZE + CONECTA_REG_SIZE * rrn, SEEK_SET);
 	char status_rem = '1';
 	int encad = file->head.topoPilha;
 	fwrite(&status_rem, sizeof(char), 1, file->file);
@@ -136,8 +136,8 @@ void remove_reg(popsFile* file, int rrn) {
 	// file->head.nroPares--;
 }
 
-void read_reg (Reg* reg) {
-	*reg = (Reg){'0', -1, -1, -1, -1, '$'};
+void read_pops_reg (popsReg* reg) {
+	*reg = (popsReg){'0', -1, -1, -1, -1, '$'};
 	char value[40];
 	scanf("%s", value);
 	if (!strstr(value, "NULO"))
@@ -153,7 +153,7 @@ void read_reg (Reg* reg) {
 		reg->unidadeMedida = value[1]; // Just skip the 1st "
 }
 
-void print_reg (Reg* reg) {
+void print_pops_reg (popsReg* reg) {
 	// id
 	if (reg->idPoPs == -1)
 		printf("NULO ");
@@ -176,7 +176,7 @@ void print_reg (Reg* reg) {
 		printf("\"%c\"\n", reg->unidadeMedida);
 }
 
-void print_header (popsFile* file) {
+void print_pops_header (popsFile* file) {
 	printf( "statua:    \"%c\"\n"
 		"topoPilha: %d\n"
 		"proxRRN:   %d\n"

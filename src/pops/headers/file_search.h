@@ -1,0 +1,20 @@
+#include "file_structs.h"
+#include "file_io.h"
+#include <stdlib.h>
+
+#ifndef FILE_SEARCH_HEADERS
+#define FILE_SEARCH_HEADERS
+
+// Define ação a ser realizada durante uma busca
+typedef enum {
+	DELETE = 1,
+	PRINT = 2,
+	UPDATE = 3,
+} Action;
+
+#endif
+
+// void pops_search_by_field (popsFile* file, popsReg* filter, popsReg* update, Action action); // Busca por campo e realiza uma ação
+// bool pops_filter_by_field (popsReg* reg, popsReg* filter);                                          // Verifica se o registro é filtrado (retorna bool)
+// void read_pops_fields (popsReg* reg);                                                                      // Lê um registro
+// void pops_search_by_RRN (popsFile* file, int rrn, Action action);                                          // Busca por RRN

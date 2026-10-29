@@ -1,18 +1,18 @@
 #include "headers/file_search.h"
 
 // Busca por campo
-void search_by_field (popsFile* file, Reg* filter, Reg* update, Action action) {
+void conn_search_by_field (conectaPopsFile* file, conectaPopsReg* filter, conectaPopsReg* update, Action action) {
 	if (action == DELETE || action == UPDATE) {
 		file->head.status = '0';
-		store_header(file);
+		store_conn_header(file);
 	}
-	fseek(file->file, HEADER_SIZE, SEEK_SET);
-	Reg current;
+	fseek(file->file, CONECTA_HEADER_SIZE, SEEK_SET);
+	conectaPopsReg current;
 	bool any_register = false;
 	for (int i = 0; i < file->head.proxRRN; i++) {
 		fread(&current.removido,        sizeof(char), 1, file->file);
 		if (current.removido == '1') {
-			fseek(file->file, REG_SIZE-sizeof(char), SEEK_CUR);
+			fseek(file->file, CONECTA_REG_SIZE-sizeof(char), SEEK_CUR);
 			continue;
 		}
 		fseek(file->file, sizeof(int), SEEK_CUR); // Skips encadeamentoPilha
@@ -20,18 +20,18 @@ void search_by_field (popsFile* file, Reg* filter, Reg* update, Action action) {
 		fread(&current.idPoPsConectado, sizeof(int) , 1, file->file);
 		fread(&current.velocidade,      sizeof(int) , 1, file->file);
 		fread(&current.unidadeMedida,   sizeof(char), 1, file->file);
-		if (!filter_by_field(&current, filter))
+		if (!conn_filter_by_field(&current, filter))
 			continue;
 		any_register = true;
 		switch (action) {
 		case DELETE:
-			remove_reg(file, i);
+			remove_conn_reg(file, i);
 			break;
 		case PRINT:
-			print_reg(&current);
+			print_conn_reg(&current);
 			break;
 		case UPDATE:
-			update_reg(file, update, i);
+			update_conn_reg(file, update, i);
 			break;
 		default:
 			printf("Congrats, dear programmer\nYou did something wrong\n");
@@ -43,27 +43,27 @@ void search_by_field (popsFile* file, Reg* filter, Reg* update, Action action) {
 		printf("Registro inexistente\n");
 	if (action == DELETE || action == UPDATE) {
 		file->head.status = '1';
-		store_header(file);
+		store_conn_header(file);
 	}
 }
 
-bool filter_by_field (Reg* reg, Reg* filter) {
+bool conn_filter_by_field (conectaPopsReg* reg, conectaPopsReg* filter) {
 	// id
-	if (filter->idPoPs != NO_FILTER_INT && reg->idPoPs != filter->idPoPs)
+	if (filter->idPoPs != NO_FILTER_CONN_INT && reg->idPoPs != filter->idPoPs)
 		return false;
 	// idPoPsConectado
-	if (filter->idPoPsConectado != NO_FILTER_INT && reg->idPoPsConectado != filter->idPoPsConectado)
+	if (filter->idPoPsConectado != NO_FILTER_CONN_INT && reg->idPoPsConectado != filter->idPoPsConectado)
 		return false;
 	// velocidade
-	if (filter->velocidade != NO_FILTER_INT && reg->velocidade != filter->velocidade)
+	if (filter->velocidade != NO_FILTER_CONN_INT && reg->velocidade != filter->velocidade)
 		return false;
 	// unidadeMedida
-	if (filter->unidadeMedida != NO_FILTER_CHAR && reg->unidadeMedida != filter->unidadeMedida)
+	if (filter->unidadeMedida != NO_FILTER_CONN_CHAR && reg->unidadeMedida != filter->unidadeMedida)
 		return false;
 	return true;
 }
 
-void read_fields (Reg* reg) {
+void read_conn_fields (conectaPopsReg* reg) {
 	int n;
 	scanf("%d", &n);
 	char field[40], value[40];
@@ -94,17 +94,17 @@ void read_fields (Reg* reg) {
 }
 
 // Busca por RRN
-void search_by_RRN (popsFile* file, int rrn, Action action) {
+void conn_search_by_RRN (conectaPopsFile* file, int rrn, Action action) {
 //	if (action == DELETE) {
 //		file->head.status = '0';
-//		store_header(file);
+//		store_conn_header(file);
 //	}
 	if (rrn >= file->head.proxRRN) {
 		printf("Registro inexistente.\n");
 		return;
 	}
-	fseek(file->file, HEADER_SIZE + REG_SIZE * rrn, SEEK_SET);
-	Reg reg;
+	fseek(file->file, CONECTA_HEADER_SIZE + CONECTA_REG_SIZE * rrn, SEEK_SET);
+	conectaPopsReg reg;
 	fread(&reg.removido    , sizeof(char) , 1, file->file);
 	if (reg.removido == '1')
 		printf("Registro inexistente.\n");
@@ -115,7 +115,7 @@ void search_by_RRN (popsFile* file, int rrn, Action action) {
 			fread(&reg.idPoPsConectado, sizeof(int) , 1, file->file);
 			fread(&reg.velocidade,      sizeof(int) , 1, file->file);
 			fread(&reg.unidadeMedida,   sizeof(char), 1, file->file);
-			print_reg(&reg);
+			print_conn_reg(&reg);
 			break;
 		defaul:
 			printf("Congrats, dear programmer\nYou did something wrong\n");
@@ -124,6 +124,6 @@ void search_by_RRN (popsFile* file, int rrn, Action action) {
 		}
 //	if (action == DELETE) {
 //		file->head.status = '1';
-//		store_header(file);
+//		store_conn_header(file);
 //	}
 }
