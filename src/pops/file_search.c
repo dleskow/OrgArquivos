@@ -1,5 +1,6 @@
 #include "headers/file_search.h"
 
+/*
 // Busca por campo
 void pops_search_by_field (popsFile* file, popsReg* filter, popsReg* update, Action action) {
 	if (action == DELETE || action == UPDATE) {
@@ -127,3 +128,4 @@ void pops_search_by_RRN (popsFile* file, int rrn, Action action) {
 //		store_pops_header(file);
 //	}
 }
+*/

@@ -1,39 +1,71 @@
 #include "headers/file_io.h"
 
-// Inserção no arquivo
+/*
+ * Função: create_pops_file
+ * Visão geral: Cria arquivo pops .bin a partir de entrada .csv no formato especificado e ordem das colunas fixa
+ * Entradas: (FILE*) do arquivo .csv e (popsFile*) do arquivo a ser criado
+ * Saída: (void)
+ * Escreve em disco: 2x o header, N registros
+ * Posição do cursor no arquivo após uso: fim do header
+ */
 void create_pops_file (FILE* in, popsFile* file) {
-	file->head = (popsHeader){'0', -1, 0, 0, 0};
+	// Inicia arquivo
+	file->head = (popsHeader){'0', -1, POPS_HEADER_SIZE, 0, 0};
 	store_pops_header(file);
+
+	// Lê registros e os guarda no arquivo
 	char line[120];
 	char* line_ptr;
 	char* pos;
-	popsReg read = {'0', -1, -1, -1, -1, '$'}; // Standard values
-	// +1 para pular o header do .csv
-	fgets(line, sizeof(line), in);
+	popsReg read = {'0', 0, -1, -1, -1, '$'}; // Standard values
+	fgets(line, sizeof(line), in); // Pula o header do .csv
 	while (fgets(line, sizeof(line), in)) {
+		read.tamanhoRegistro = 21;
 		line_ptr = line;
-		// id
+		// Skip line counter
+		pos = strsep(&line_ptr, ",");
+		// idPoPs
 		pos = strsep(&line_ptr, ",");
 		if (pos[0])
 			read.idPoPs = atoi(pos);
-		// idPoPsConectado
+		else read.idPoPs = -1;
+		// nomePoPs
 		pos = strsep(&line_ptr, ",");
-		if (pos[0])
-			read.idPoPsConectado = atoi(pos);
-		// velocidade
+		sprintf(read.nomePoPs, "%.150s", pos);
+		read.tamanhoRegistro += strlen(read.nomePoPs);
+		// nomePais
 		pos = strsep(&line_ptr, ",");
-		if (pos[0])
-			read.velocidade = atoi(pos);
-		// unidadeMedida
+		sprintf(read.nomePais, "%.150s", pos);
+		read.tamanhoRegistro += strlen(read.nomePais);
+		// siglaPais
 		pos = strsep(&line_ptr, "\n");
 		if (pos[0])
-			read.unidadeMedida = pos[0];
-		// printf("%d %d %d %c\n", read.idPoPs, read.idPoPsConectado, read.velocidade, read.unidadeMedida);
-		store_pops_reg(file, &read);
-		file->head.nroPares++;
+			read.siglaPais[0] = pos[0];
+		else read.siglaPais[0] = '$';
+		if (pos[1])
+			read.siglaPais[1] = pos[1];
+		else read.siglaPais[1] = '$';
+
+		pops_reg_to_disk(file, &read); // Pois não precisa alterar posição do cursor
+		file->head.nroPoPs++;
+		file->head.proxByteOffset += read.tamanhoRegistro;
 	}
+
+	// Acaba de mexer no arquivo
 	file->head.status = '1';
 	store_pops_header(file);
+}
+
+/*
+ * Função: create_pops_index
+ * Visão geral: Cria índice do arquivo pops
+ * Entrada: (popsFile*) do arquivo pops
+ * Saída: (void)
+ * Escreve em disco: 2x o header, N índices
+ * Posição do cursor no arquivo após uso: fim do arquivo
+ */
+void create_pops_index (popsFile* file) {
+	return;
 }
 
 // Abre o arquivo e puxa o cabeçalho, quando cabível
@@ -43,6 +75,7 @@ void open_pops_file (popsFile* file, char mode[]) {
 		printf("Falha no processamento do arquivo.\n");
 		exit(0);
 	}
+	// Trunca o arquivo, então não precisa ler o header
 	if (strstr(mode, "w"))
 		return;
 
@@ -56,23 +89,63 @@ void open_pops_file (popsFile* file, char mode[]) {
 // Lê o cabeçalho
 void read_pops_header (popsFile* file) {
 	fseek(file->file, 0, SEEK_SET);
-	fread(&file->head.status,    sizeof(char), 1, file->file);
-	fread(&file->head.topoPilha, sizeof(int) , 1, file->file);
-	fread(&file->head.proxRRN,   sizeof(int) , 1, file->file);
-	fread(&file->head.nroRegRem, sizeof(int) , 1, file->file);
-	fread(&file->head.nroPares,  sizeof(int) , 1, file->file);
+	fread(&file->head.status,         sizeof(char),          1, file->file);
+	fread(&file->head.topoLista,      sizeof(long long int), 1, file->file);
+	fread(&file->head.proxByteOffset, sizeof(long long int), 1, file->file);
+	fread(&file->head.nroRegRem,      sizeof(int),           1, file->file);
+	fread(&file->head.nroPoPs,        sizeof(int),           1, file->file);
 }
 
 // Grava o cabeçalho
 void store_pops_header (popsFile* file) {
 	fseek(file->file, 0, SEEK_SET);
-	fwrite(&file->head.status,    sizeof(char), 1, file->file);
-	fwrite(&file->head.topoPilha, sizeof(int) , 1, file->file);
-	fwrite(&file->head.proxRRN,   sizeof(int) , 1, file->file);
-	fwrite(&file->head.nroRegRem, sizeof(int) , 1, file->file);
-	fwrite(&file->head.nroPares,  sizeof(int) , 1, file->file);
+	fwrite(&file->head.status,         sizeof(char),          1, file->file);
+	fwrite(&file->head.topoLista,      sizeof(long long int), 1, file->file);
+	fwrite(&file->head.proxByteOffset, sizeof(long long int), 1, file->file);
+	fwrite(&file->head.nroRegRem,      sizeof(int),           1, file->file);
+	fwrite(&file->head.nroPoPs,        sizeof(int),           1, file->file);
 }
 
+/*
+// Grava um novo registro
+void store_pops_reg (popsFile* file, popsReg* neu) { // neu = new (alemão), mas sem keyword reservada
+	int rrn = file->head.topoPilha;
+	// file->head.nroPares++;
+	if (rrn == -1)
+		rrn = file->head.proxRRN++;
+	fseek(file->file, CONECTA_HEADER_SIZE + CONECTA_REG_SIZE * rrn, SEEK_SET);
+	if (file->head.topoPilha != -1) {
+		fseek(file->file, sizeof(char), SEEK_CUR); // Skip status field
+		fread(&file->head.topoPilha, sizeof(int), 1, file->file);
+		file->head.nroRegRem--;
+		fseek(file->file, -1 * (sizeof(char)+sizeof(int)), SEEK_CUR);
+	}
+	pops_reg_to_disk(file, neu);
+}
+*/
+
+/*
+ * Função: pops_reg_to_disk
+ * Visão geral: Escreve registro para o disco
+ * Entradas: (popsFile*) do arquivo de destino e (popsReg*) do registro de origem
+ * Saída: (void)
+ * Escreve em disco: 1 registro
+ * Posição do cursor no arquivo após uso: fim do registro em questão
+ */
+void pops_reg_to_disk (popsFile* file, popsReg* neu) { // neu = new (alemão), mas sem keyword reservada
+	const char separator = STR_SEPARATOR; // Pois precisa de um endereço
+	fwrite(&neu->removido,          sizeof(char),                     1, file->file);
+	fwrite(&neu->tamanhoRegistro,   sizeof(int),                      1, file->file);
+	fwrite(&neu->encadeamentoLista, sizeof(long long int),            1, file->file);
+	fwrite(&neu->idPoPs,            sizeof(int),                      1, file->file);
+	fwrite(&neu->siglaPais,         sizeof(char),                     2, file->file);
+	fwrite(&neu->nomePoPs,          sizeof(char), strlen(neu->nomePoPs), file->file);
+	fwrite(&separator,              sizeof(char),                     1, file->file);
+	fwrite(&neu->nomePais,          sizeof(char), strlen(neu->nomePais), file->file);
+	fwrite(&separator,              sizeof(char),                     1, file->file);
+}
+
+/*
 // Atualiza um registro
 void update_pops_reg (popsFile* file, popsReg* reg, int rrn) {
 	fseek(file->file, CONECTA_HEADER_SIZE + CONECTA_REG_SIZE * rrn + sizeof(char) + sizeof(int), SEEK_SET);
@@ -96,27 +169,6 @@ void update_pops_reg (popsFile* file, popsReg* reg, int rrn) {
 		fseek(file->file, sizeof(char), SEEK_CUR);
 	else
 		fwrite(&reg->unidadeMedida,   sizeof(char), 1, file->file);
-}
-
-// Grava um novo registro
-void store_pops_reg (popsFile* file, popsReg* neu) { // neu = new (alemão), mas sem keyword reservada
-	int rrn = file->head.topoPilha;
-	// file->head.nroPares++;
-	if (rrn == -1)
-		rrn = file->head.proxRRN++;
-	fseek(file->file, CONECTA_HEADER_SIZE + CONECTA_REG_SIZE * rrn, SEEK_SET);
-	if (file->head.topoPilha != -1) {
-		fseek(file->file, sizeof(char), SEEK_CUR); // Skip status field
-		fread(&file->head.topoPilha, sizeof(int), 1, file->file);
-		file->head.nroRegRem--;
-		fseek(file->file, -1 * (sizeof(char)+sizeof(int)), SEEK_CUR);
-	}
-	fwrite(&neu->removido,          sizeof(char), 1, file->file);
-	fwrite(&neu->encadeamentoPilha, sizeof(int) , 1, file->file);
-	fwrite(&neu->idPoPs,            sizeof(int) , 1, file->file);
-	fwrite(&neu->idPoPsConectado,   sizeof(int) , 1, file->file);
-	fwrite(&neu->velocidade,        sizeof(int) , 1, file->file);
-	fwrite(&neu->unidadeMedida,     sizeof(char), 1, file->file);
 }
 
 // Remove registro
@@ -175,17 +227,19 @@ void print_pops_reg (popsReg* reg) {
 	else
 		printf("\"%c\"\n", reg->unidadeMedida);
 }
+*/
 
 void print_pops_header (popsFile* file) {
-	printf( "statua:    \"%c\"\n"
-		"topoPilha: %d\n"
-		"proxRRN:   %d\n"
-		"nroRegRem: %d\n"
-		"nroPares:  %d\n\n",
+	printf(
+		"status:          \"%c\"\n"
+		"topoLista:       %lld\n"
+		"proxByteOffset: %lld\n"
+		"nroRegRem:       %d\n"
+		"nroPares:        %d\n\n",
 		file->head.status,
-		file->head.topoPilha,
-		file->head.proxRRN,
+		file->head.topoLista,
+		file->head.proxByteOffset,
 		file->head.nroRegRem,
-		file->head.nroPares
+		file->head.nroPoPs
 	);
 }

@@ -17,20 +17,23 @@ typedef struct {
 	int nroPoPs;                  // nº de PoPs guardados
 } popsHeader;
 
+#define STR_SEPARATOR '|'
 typedef struct {
 	char removido;                   // Removido
 	int tamanhoRegistro;             // Próximo da pilha
 	long long int encadeamentoLista; // Próximo da pilha
 	int idPoPs;                      // Id PoPs
 	char siglaPais[2];               // Sigla do país
-	char* nomePoPs;                  // Nome do PoPs
-	char* nomePais;                  // Nome do país
+	char nomePoPs[151];                  // Nome do PoPs
+	char nomePais[151];                  // Nome do país
 } popsReg;
 
 // Ajuda na manipulação do arquivo
 typedef struct {
 	char name[40];
 	FILE* file;
+	char index_name[40];
+	FILE* index;
 	popsHeader head;
 } popsFile;
 

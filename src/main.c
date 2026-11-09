@@ -36,8 +36,8 @@ int main(int argc, char* argv[]) {
 				printf("Falha no processamento do arquivo.\n");
 				exit(0);
 			}
-			open_pops_file(&conn_file, "wb");
-			create_pops_file(input, &conn_file);
+			open_pops_file(&pops_file, "wb");
+			create_pops_file(input, &pops_file);
 			fclose(input);
 			fclose(pops_file.file);
 			BinarioNaTela(pops_file.name);
