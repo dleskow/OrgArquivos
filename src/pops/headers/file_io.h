@@ -14,4 +14,4 @@ void pops_reg_to_disk (popsFile* file, popsReg* neu);
 // void update_pops_reg (popsFile* file, popsReg* reg, int rrn); // Atualiza registro
 // void remove_pops_reg (popsFile* file, int rrn);                      // Remove registro e atualiza a pilha
 // void read_pops_reg (popsReg* reg);                                   // Lê registro (lida com NULO)
-// void print_pops_reg (popsReg* reg);                                  // Printa registro (lida com NULO)
+void print_pops_reg (popsReg* reg);                                  // Printa registro (lida com NULO)

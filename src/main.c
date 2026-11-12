@@ -10,6 +10,7 @@
 #include "conectaPops/headers/file_search.h"
 #include "pops/headers/file_io.h"
 #include "pops/headers/file_search.h"
+#include "pops/headers/index.h"
 #include "fornecidas.h"
 
 int main(int argc, char* argv[]) {
@@ -22,7 +23,9 @@ int main(int argc, char* argv[]) {
 	int funct;
 	// Argumentos das funcionalidades
 	conectaPopsReg empty_conn_reg = (conectaPopsReg){'0', -1, NO_FILTER_CONN_INT, NO_FILTER_CONN_INT, NO_FILTER_CONN_INT, NO_FILTER_CONN_CHAR};
-	conectaPopsReg filter, update;
+	conectaPopsReg conn_filter, conn_update;
+	popsReg empty_pops_reg = (popsReg){'0', NO_FILTER_POPS_INT, -1, NO_FILTER_POPS_INT, .siglaPais = NO_FILTER_POPS_CHAR, .nomePoPs = NO_FILTER_POPS_CHAR, .nomePais = NO_FILTER_POPS_CHAR};
+	popsReg pops_filter, pops_update;
 	int searches, rrn;
 	// Joga para a funcionalidade pedida
 	while (scanf("%d", &funct) == 1) {
@@ -38,9 +41,30 @@ int main(int argc, char* argv[]) {
 			}
 			open_pops_file(&pops_file, "wb");
 			create_pops_file(input, &pops_file);
+			// TODO: open_pops_index();
 			fclose(input);
 			fclose(pops_file.file);
 			BinarioNaTela(pops_file.name);
+			break;
+		case 9:
+			scanf("%s%s", name_input, pops_file.index.name);
+			input = fopen(name_input, "r");
+			if (!input) {
+				printf("Falha no processamento do arquivo.\n");
+				exit(0);
+			}
+			open_pops_index_file(&pops_file, "wb");
+			create_pops_index_file(input, &pops_file);
+			fclose(input);
+			fclose(pops_file.index.file);
+			BinarioNaTela(pops_file.index.name);
+			break;
+		case 10:
+			scanf("%s", pops_file.name);
+			open_pops_file(&pops_file, "rb");
+			pops_filter = empty_pops_reg;
+			pops_search_by_field(&pops_file, &pops_filter, NULL, PRINT);
+			fclose(pops_file.file);
 			break;
 		/* ========== ConectaPoPs ========== */
 		// .csv --> .bin
@@ -61,8 +85,8 @@ int main(int argc, char* argv[]) {
 		case 2:
 			scanf("%s", conn_file.name);
 			open_conn_file(&conn_file, "rb");
-			filter = empty_conn_reg;
-			conn_search_by_field(&conn_file, &filter, NULL, PRINT);
+			conn_filter = empty_conn_reg;
+			conn_search_by_field(&conn_file, &conn_filter, NULL, PRINT);
 			fclose(conn_file.file);
 			break;
 		// Print por valor do campo
@@ -71,9 +95,9 @@ int main(int argc, char* argv[]) {
 			open_conn_file(&conn_file, "rb");
 			scanf("%d", &searches);
 			for (int i = 0; i < searches; i++) {
-				filter = empty_conn_reg;
-				read_conn_fields(&filter);
-				conn_search_by_field(&conn_file, &filter, NULL, PRINT);
+				conn_filter = empty_conn_reg;
+				read_conn_fields(&conn_filter);
+				conn_search_by_field(&conn_file, &conn_filter, NULL, PRINT);
 				printf("\n");
 			}
 			fclose(conn_file.file);
@@ -93,9 +117,9 @@ int main(int argc, char* argv[]) {
 			scanf("%d", &searches);
 			// print_conn_header(&conn_file);
 			for (int i = 0; i < searches; i++) {
-				filter = empty_conn_reg;
-				read_conn_fields(&filter);
-				conn_search_by_field(&conn_file, &filter, NULL, DELETE);
+				conn_filter = empty_conn_reg;
+				read_conn_fields(&conn_filter);
+				conn_search_by_field(&conn_file, &conn_filter, NULL, DELETE);
 			}
 			fclose(conn_file.file);
 			BinarioNaTela(conn_file.name);
@@ -108,9 +132,9 @@ int main(int argc, char* argv[]) {
 			store_conn_header(&conn_file);
 			scanf("%d", &searches);
 			for (int i = 0; i < searches; i++) {
-				update = empty_conn_reg;
-				read_conn_reg(&update);
-				store_conn_reg(&conn_file, &update);
+				conn_update = empty_conn_reg;
+				read_conn_reg(&conn_update);
+				store_conn_reg(&conn_file, &conn_update);
 			}
 			conn_file.head.status = '1';
 			store_conn_header(&conn_file);
@@ -123,11 +147,11 @@ int main(int argc, char* argv[]) {
 			open_conn_file(&conn_file, "rb+");
 			scanf("%d", &searches);
 			for (int i = 0; i < searches; i++) {
-				filter = empty_conn_reg;
-				read_conn_fields(&filter);
-				update = empty_conn_reg;
-				read_conn_fields(&update);
-				conn_search_by_field(&conn_file, &filter, &update, UPDATE);
+				conn_filter = empty_conn_reg;
+				read_conn_fields(&conn_filter);
+				conn_update = empty_conn_reg;
+				read_conn_fields(&conn_update);
+				conn_search_by_field(&conn_file, &conn_filter, &conn_update, UPDATE);
 			}
 			fclose(conn_file.file);
 			BinarioNaTela(conn_file.name);

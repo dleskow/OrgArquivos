@@ -70,6 +70,7 @@ void create_pops_index (popsFile* file) {
 
 // Abre o arquivo e puxa o cabeçalho, quando cabível
 void open_pops_file (popsFile* file, char mode[]) {
+	// Abre arquivo pops
 	file->file = fopen(file->name, mode);
 	if (!file->file) {
 		printf("Falha no processamento do arquivo.\n");
@@ -134,11 +135,15 @@ void store_pops_reg (popsFile* file, popsReg* neu) { // neu = new (alemão), mas
  */
 void pops_reg_to_disk (popsFile* file, popsReg* neu) { // neu = new (alemão), mas sem keyword reservada
 	const char separator = STR_SEPARATOR; // Pois precisa de um endereço
+
+	// Campos de tamanho fixo
 	fwrite(&neu->removido,          sizeof(char),                     1, file->file);
 	fwrite(&neu->tamanhoRegistro,   sizeof(int),                      1, file->file);
 	fwrite(&neu->encadeamentoLista, sizeof(long long int),            1, file->file);
 	fwrite(&neu->idPoPs,            sizeof(int),                      1, file->file);
 	fwrite(&neu->siglaPais,         sizeof(char),                     2, file->file);
+
+	// Campos de tamanho variável
 	fwrite(&neu->nomePoPs,          sizeof(char), strlen(neu->nomePoPs), file->file);
 	fwrite(&separator,              sizeof(char),                     1, file->file);
 	fwrite(&neu->nomePais,          sizeof(char), strlen(neu->nomePais), file->file);
@@ -204,6 +209,7 @@ void read_pops_reg (popsReg* reg) {
 	if (!strstr(value, "NULO"))
 		reg->unidadeMedida = value[1]; // Just skip the 1st "
 }
+*/
 
 void print_pops_reg (popsReg* reg) {
 	// id
@@ -211,23 +217,22 @@ void print_pops_reg (popsReg* reg) {
 		printf("NULO ");
 	else
 		printf("%d ", reg->idPoPs);
-	// idPoPsConectado
-	if (reg->idPoPsConectado == -1)
+	// siglaPais
+	if (reg->siglaPais[0] == '$')
 		printf("NULO ");
 	else
-		printf("%d ", reg->idPoPsConectado);
-	// velocidade
-	if (reg->velocidade == -1)
+		printf("%c%c ", reg->siglaPais[0], reg->siglaPais[2]);
+	// nomePoPs
+	if (reg->nomePoPs[0] == '\0')
 		printf("NULO ");
 	else
-		printf("%d ", reg->velocidade);
-	// unidadeMedida
-	if (reg->unidadeMedida == '$')
+		printf("%s ", reg->nomePoPs);
+	// nomePais
+	if (reg->nomePais[0] == '\0')
 		printf("NULO\n");
 	else
-		printf("\"%c\"\n", reg->unidadeMedida);
+		printf("%s\n", reg->nomePais);
 }
-*/
 
 void print_pops_header (popsFile* file) {
 	printf(
