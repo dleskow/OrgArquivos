@@ -1,8 +1,8 @@
-#include <stdio.h>  // FILE struct
-#include <stdbool.h>
-
 #ifndef CONN_FILE_STRUCT_HEADERS
 #define CONN_FILE_STRUCT_HEADERS
+
+#include <stdbool.h>
+#include <stdio.h>
 
 #define NO_FILTER_CONN_INT -2
 #define NO_FILTER_CONN_CHAR '*'

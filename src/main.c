@@ -32,6 +32,7 @@ int main(int argc, char* argv[]) {
 	while (scanf("%d", &funct) == 1) {
 		switch (funct) {
 		/* ========== PoPs ========== */
+		// TODO: Revisar em detalhes as chamadas aqui na main: status bem gerenciado, arquivos abertos nos modos certos, arquivos fechados etc
 		// .csv --> .bin
 		case 8:
 			scanf("%s%s", name_input, pops_file.name);
@@ -41,35 +42,136 @@ int main(int argc, char* argv[]) {
 				exit(0);
 			}
 			open_pops_file(&pops_file, "wb");
-			create_pops_file(input, &pops_file);
 
 			fclose(input);
 			fclose(pops_file.file);
 
 			BinarioNaTela(pops_file.name);
 			break;
+		// Cria índice a partir do .bin
 		case 9:
-			scanf("%s%s", name_input, index_file.name);
+			scanf("%s%s", pops_file.name, index_file.name);
 
-			// Quero pensar em outra maneira de fazer isso, porque por enquanto está ruim
-			if (strcmp(name_input, pops_file.name) == 0) {
-				open_pops_file(&pops_file, "rb");
+			// Abre o arquivo pops para leitura
+			open_pops_file(&pops_file, "rb");
 
-				// Criação do arquivo de índice e atribuição dos dados deste aos respectivos campos da struct popsFile dentro de create_index_file
-				open_index_file(&index_file, "wb");
-				create_index_file(&pops_file, &index_file);
+			// Abre a monta o arquivo de índice
+			open_index_file(&index_file, "wb");
+			create_pops_index_file(&pops_file, &index_file);
 
-				fclose(pops_file.file);
-				fclose(pops_file.index.file);
-				BinarioNaTela(pops_file.index.name);
-			}
+			// Fecha todos os arquivos
+			fclose(pops_file.file);
+			fclose(pops_file.index.file);
+
+			// Arquivo
+			BinarioNaTela(pops_file.index.name);
 			break;
+		// Printa tudo do .bin
 		case 10:
 			scanf("%s", pops_file.name);
 			open_pops_file(&pops_file, "rb");
 			pops_filter = empty_pops_reg;
 			pops_search_by_field(&pops_file, &pops_filter, NULL, PRINT);
 			fclose(pops_file.file);
+			break;
+		// Printa todos que seguem o filtro utilizado
+		case 11:
+			// Lê variáveis e abre arquivos
+			scanf("%s%s", pops_file.name, pops_file.index.name);
+			open_pops_file(&pops_file, "rb");
+			open_index_file(&index_file, "rb");
+			scanf("%d", &searches);
+
+			// Buscas
+			for (int i = 0; i < searches; i++) {
+				pops_filter = empty_pops_reg;
+				read_pops_fields(&pops_filter);
+				pops_search_by_field(&pops_file, &pops_filter, NULL, PRINT);
+				printf("\n");
+			}
+
+			// Encerra: fecha arquivos
+			fclose(pops_file.file);
+			// TODO: devolver próxima linha
+			// fclose(pops_file.index.file);
+			break;
+		// Apaga todos que seguem o filtro utilizado
+		case 12:
+			// Lê variáveis e abre arquivos
+			scanf("%s%s", pops_file.name, pops_file.index.name);
+			open_pops_file(&pops_file, "rb+");
+			open_index_file(&index_file, "rb+");
+			scanf("%d", &searches);
+
+			// Buscas e deleções
+			for (int i = 0; i < searches; i++) {
+				pops_filter = empty_pops_reg;
+				read_pops_fields(&pops_filter);
+				pops_search_by_field(&pops_file, &pops_filter, NULL, DELETE);
+			}
+
+			// Encerra: fecha arquivos
+			pops_file.head.status = '1';
+			store_pops_header(&pops_file);
+			fclose(pops_file.file);
+			fclose(pops_file.index.file);
+
+			// Mostra checksum
+			BinarioNaTela(pops_file.name);
+			BinarioNaTela(pops_file.index.name);
+			break;
+		// Acrescenta registros
+		case 13:
+			// Lê variáveis e abre arquivos
+			scanf("%s%s", pops_file.name, pops_file.index.name);
+			open_pops_file(&pops_file, "rb+");
+			open_index_file(&index_file, "rb+");
+			scanf("%d", &searches);
+
+			// Inserções
+			for (int i = 0; i < searches; i++) {
+				read_pops_reg(&pops_update);
+				insert_pops_reg(&pops_file, &pops_update);
+			}
+
+			// Encerra: fecha arquivos
+			pops_file.head.status = '1';
+			store_pops_header(&pops_file);
+			fclose(pops_file.file);
+			fclose(pops_file.index.file);
+
+			// Mostra checksum
+			BinarioNaTela(pops_file.name);
+			BinarioNaTela(pops_file.index.name);
+			break;
+		// Atualiza registros de acordo com um filtro
+		case 14:
+			// Lê variáveis e abre arquivos
+			scanf("%s%s", pops_file.name, pops_file.index.name);
+			open_pops_file(&pops_file, "rb+");
+			open_index_file(&index_file, "rb+");
+			scanf("%d", &searches);
+
+			// Buscas e atualizações
+			for (int i = 0; i < searches; i++) {
+				pops_filter = empty_pops_reg;
+				read_pops_fields(&pops_filter);
+				pops_update = empty_pops_reg;
+				read_pops_fields(&pops_update);
+				pops_search_by_field(&pops_file, &pops_filter, &pops_update, UPDATE);
+			}
+
+			// Encerra: fecha arquivos
+			pops_file.head.status = '1';
+			store_pops_header(&pops_file);
+			fclose(pops_file.file);
+			// TODO: devolver próxima linha
+			// fclose(pops_file.index.file);
+
+			// Mostra checksum
+			BinarioNaTela(pops_file.name);
+			// TODO: devolver próxima linha
+			// BinarioNaTela(pops_file.index.name);
 			break;
 		/* ========== ConectaPoPs ========== */
 		// .csv --> .bin

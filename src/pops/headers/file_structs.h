@@ -1,8 +1,8 @@
-#include <stdio.h>  // FILE struct
-#include <stdbool.h>
-
 #ifndef POPS_FILE_STRUCT_HEADERS
 #define POPS_FILE_STRUCT_HEADERS
+
+#include <stdbool.h>
+#include <stdio.h>
 
 #define NO_FILTER_POPS_INT -2
 #define NO_FILTER_POPS_CHAR '*'
@@ -27,12 +27,14 @@ typedef struct {
 } indexHeader;
 
 #define STR_SEPARATOR '|'
+#define MIN_POPS_REG_SIZE 21  // Campos fixos + 2*STR_SEPARATOR
+
 typedef struct {
 	char removido;                       // Removido
 	int tamanhoRegistro;                 // Tamanho do registro
 	long long int encadeamentoLista;     // Próximo da lista
 	int idPoPs;                          // Id PoPs
-	char siglaPais[2];                   // Sigla do país
+	char siglaPais[3];                   // Sigla do país --> Byte extra para \0 - apenas na RAM
 	char nomePoPs[MAX_CAMPOS_VARIAVEIS]; // Nome do PoPs
 	char nomePais[MAX_CAMPOS_VARIAVEIS]; // Nome do país
 } popsReg;

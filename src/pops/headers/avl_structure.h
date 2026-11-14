@@ -1,5 +1,13 @@
+#ifndef POPS_AVL_STRUCTURE_HEADERS
+#define POPS_AVL_STRUCTURE_HEADERS
+
 #include <stdio.h>
+
 #include "file_structs.h"
+
+#define ERROR -1
+#define VOID_VALUE 0
+#define SUCCESS 1
 
 typedef indexReg data;
 
@@ -29,7 +37,7 @@ int AVLHeight(BLeaf* root);
 
 int add2AVL(AVL arv, BLeaf** root, data info);
 int removeAVLLeaf(BLeaf** node, int value);
-int removeAVLranch(AVL arv, BLeaf** node);
+int removeAVLBranch(AVL arv, BLeaf** node);
 
 int balanceMessyTree(AVL* pArv);
 int pruneAndBalance(AVL* pArv, BLeaf** node);
@@ -51,3 +59,5 @@ void AVLfprintInOrder(BLeaf* root, FILE* fp, int mode);
 void AVLfprintPostOrder(BLeaf* root, FILE* fp);
 
 void AVLDisplay(BLeaf* root, FILE* fp);
+
+#endif

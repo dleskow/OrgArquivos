@@ -21,8 +21,8 @@ void pops_search_by_field (popsFile* file, popsReg* filter, popsReg* update, Act
 			fseek(file->file, offset, SEEK_SET);
 			any_register = true;
 			// Obs.: nunca retorna registro removido, pois estes não são indexados: não precisa verificar o retorno da leitura
-			not_removed = pops_reg_from_disk(file, &current);
-			pops_action_on_reg(file, &current, update, action);
+			not_removed = pops_reg_from_disk(file, &current, COMPLETE);
+			pops_action_on_reg(file, &current, update, action, offset);
 		}
 	} else { // Se campo não indexado, percorre o arquivo inteiro
 		// Posiciona no início do arquivo
@@ -30,8 +30,10 @@ void pops_search_by_field (popsFile* file, popsReg* filter, popsReg* update, Act
 
 		// Percorre o arquivo
 		for (long long int pos = POPS_HEADER_SIZE; pos < file->head.proxByteOffset; pos += current.tamanhoRegistro) {
+// DEBUG: printf("Searching...\n");
+// DEBUG: printf("Now: %d (pos=%d)\n", (int)ftell(file->file), pos);
 			// Pula o registro se removido
-			bool not_removed = pops_reg_from_disk(file, &current);
+			bool not_removed = pops_reg_from_disk(file, &current, COMPLETE);
 			if (!not_removed) // aka if (removed)
 				continue;
 
@@ -41,60 +43,92 @@ void pops_search_by_field (popsFile* file, popsReg* filter, popsReg* update, Act
 			any_register = true;
 
 			// Se é um registro selecionado, atua conforme requerido
-			pops_action_on_reg(file, &current, update, action);
+			if (action != PRINT) // Se não é PRINT, precisa voltar ao início do registro
+				fseek(file->file, -current.tamanhoRegistro, SEEK_CUR);
+			pops_action_on_reg(file, &current, update, action, pos);
 		}
 	}
 
 	// Encerra busca
 	if (action == PRINT && !any_register)
 		printf("Registro inexistente\n");
-	/*
-	if (action == DELETE || action == UPDATE) {
-		file->head.status = '1';
-		store_pops_header(file);
-	}
-	*/
 }
 
 bool pops_filter_by_field (popsReg* reg, popsReg* filter) {
-	// id
+	// Todos: if (filtro_ativo && não_segue_o_filtro) then return false
+	// idPoPs
 	if (filter->idPoPs != NO_FILTER_POPS_INT && reg->idPoPs != filter->idPoPs)
 		return false;
-	// idPoPsConectado
+
+	// siglaPais
 	if (filter->siglaPais[0] != NO_FILTER_POPS_CHAR && strncmp(reg->siglaPais, filter->siglaPais, 2))
 		return false;
-	// velocidade
+
+	// nomePoPs
 	if (filter->nomePoPs[0] != NO_FILTER_POPS_CHAR && strcmp(reg->nomePoPs, filter->nomePoPs))
 		return false;
-	// unidadeMedida
+
+	// nomePais
 	if (filter->nomePais[0] != NO_FILTER_POPS_CHAR && strcmp(reg->nomePais, filter->nomePais))
 		return false;
 	return true;
 }
 
-void pops_action_on_reg (popsFile* file, popsReg* current, popsReg* update, Action action) {
+void pops_action_on_reg (popsFile* file, popsReg* current, popsReg* update, Action action, long long int offset) {
 	// Não precisa verificar se o índice está aberto, já é uma condição da entrada (que sempre fornece o índice)
 	switch (action) {
 	case DELETE:
-		// TODO: remove comment
-//		remove_pops_reg(file);
+		remove_pops_reg(file, offset);
 		remove_pops_index(file);
 		break;
 	case PRINT:
 		print_pops_reg(current);
 		break;
-	case UPDATE:
-		// TODO: remove comment
-//		update_pops_reg(file, update, i);
-		if (update->idPoPs != NO_FILTER_POPS_INT)
+	case UPDATE: {
+		update_pops_reg(current, update);
+// DEBUG: printf("MERGED:\n");
+// DEBUG: printf("\t");
+// DEBUG: print_pops_reg(current);
+		// Se precisar de mais espaço, remove e reinsere
+		if (update->tamanhoRegistro > current->tamanhoRegistro) {
+			int old_size = current->tamanhoRegistro;
+// DEBUG: printf("Had to delete and reinsert... (%d -> %d)\n", current->tamanhoRegistro, update->tamanhoRegistro);
+// DEBUG: printf("Now: %d (pos=%d)\n", (int)ftell(file->file), offset);
+			remove_pops_reg(file, offset);
+			// Guarda posição da busca
+			current->tamanhoRegistro = update->tamanhoRegistro;
+			insert_pops_reg(file, current);
+			// Retorna fim do registro antigo
+			fseek(file->file, offset +old_size, SEEK_SET); 
+			// Volta para não afetar a busca
+			current->tamanhoRegistro = old_size;
+			// TODO: ajeitar no índice (cuidado para não ajeitar aqui e no insert_pops_reg)
 			update_pops_index(file);
+		// Senão, só atualiza
+		} else {
+			pops_reg_to_disk(file, current);
+			// TODO: ajeitar no índice
+			if (update->idPoPs != NO_FILTER_POPS_INT)
+				update_pops_index(file);
+		}
 		break;
+	}
 	default:
 		printf("Congrats, dear programmer\nYou did something wrong\n");
 		exit(0);
 		break;
 	}
 }
+
+/*
+ * Função: pops_reg_from_disk
+ * Visão geral: Lê registro do disco para a RAM
+ * Entradas: (popsFile*) do arquivo, (popsReg*) do registro de destino
+ * Saída: (bool) -> false se registro removido
+ * Escreve em disco: --
+ * Posição do cursor no arquivo requerida antes do uso: início do registro de origem
+ * Posição do cursor no arquivo após uso: fim do registro lido
+ */
 
 bool pops_reg_from_disk (popsFile* file, popsReg* read, Read_Mode mode) {
 	// Se removido, pula o registro e retorna falso
@@ -108,6 +142,7 @@ bool pops_reg_from_disk (popsFile* file, popsReg* read, Read_Mode mode) {
 	// Senão, lê o registro inteiro
 	// Pula encadeamentoPilha
 	fseek(file->file, sizeof(long long int), SEEK_CUR); 
+
 	// Lê campos 
 	// Campos de tamanho fixo
 	fread(&read->idPoPs,    sizeof(int) , 1, file->file);
@@ -119,6 +154,8 @@ bool pops_reg_from_disk (popsFile* file, popsReg* read, Read_Mode mode) {
 		char* buffer_ptr = buffer;
 		char* string;
 		fread(&buffer, read->tamanhoRegistro -2*sizeof(int) -3*sizeof(char) -sizeof(long long int) , 1, file->file);
+
+		// Lida com os separadores das strings
 		string = strsep(&buffer_ptr, "|");
 		strcpy(read->nomePoPs, string); // Sem perigo de BOF, porque restringimos as strings MAX_CAMPOS_VARIAVEIS já na entrada
 		string = strsep(&buffer_ptr, "|");
@@ -129,68 +166,41 @@ bool pops_reg_from_disk (popsFile* file, popsReg* read, Read_Mode mode) {
 }
 
 /*
+ * Função: read_pops_fields
+ * Visão geral: Lê filtros passados pelo stdin para um (popsReg) de filtro
+ * Entradas: (popsReg*) do registro de destino
+ * Saída: --
+ * Escreve em disco: --
+ * Posição do cursor no arquivo requerida antes do uso: --
+ * Posição do cursor no arquivo após uso: --
+ */
 void read_pops_fields (popsReg* reg) {
 	int n;
 	scanf("%d", &n);
-	char field[40], value[40];
+	char field[40], value[MAX_CAMPOS_VARIAVEIS];
 	for (int i = 0; i < n; i++) {
-		scanf("%s%s", field, value);
-		if (strstr(field, "vel")) {
-			if (strstr(value, "NULO"))
-				reg->velocidade = -1; // If not set, set to -1
-			else
-				reg->velocidade = atoi(value);
-		} else if (strstr(field, "unid")) {
-			if (strstr(value, "NULO"))
-				reg->unidadeMedida = '$'; // If not set, set to $
-			else
-				reg->unidadeMedida = value[1]; // Just skip the 1st "
-		} else if (strstr(field, "Conec")) {
-			if (strstr(value, "NULO"))
-				reg->idPoPsConectado = -1; // If not set, set to -1
-			else
-				reg->idPoPsConectado = atoi(value);
-		} else if (strstr(field, "id")) {
-			if (strstr(value, "NULO"))
+		scanf("%40s", field);
+		// idPoPs
+		if (strstr(field, "idPoPs")) {
+			scanf("%s", value);
+			if (strstr(value, "NULO")) // Mas nunca deve acontecer; idPoPs não pode ser nulo
 				reg->idPoPs = -1; // If not set, set to -1
 			else
 				reg->idPoPs = atoi(value);
-		}
-	}
-}
 
-// Busca por RRN
-void pops_search_by_RRN (popsFile* file, int rrn, Action action) {
-//	if (action == DELETE) {
-//		file->head.status = '0';
-//		store_pops_header(file);
-//	}
-	if (rrn >= file->head.proxRRN) {
-		printf("Registro inexistente.\n");
-		return;
-	}
-	fseek(file->file, CONECTA_HEADER_SIZE + CONECTA_REG_SIZE * rrn, SEEK_SET);
-	popsReg reg;
-	fread(&reg.removido    , sizeof(char) , 1, file->file);
-	if (reg.removido == '1')
-		printf("Registro inexistente.\n");
-	else switch (action) {
-		case PRINT:
-			fseek(file->file,           sizeof(int), SEEK_CUR); // Skips encadeamentoPilha
-			fread(&reg.idPoPs,          sizeof(int) , 1, file->file);
-			fread(&reg.idPoPsConectado, sizeof(int) , 1, file->file);
-			fread(&reg.velocidade,      sizeof(int) , 1, file->file);
-			fread(&reg.unidadeMedida,   sizeof(char), 1, file->file);
-			print_pops_reg(&reg);
-			break;
-		defaul:
-			printf("Congrats, dear programmer\nYou did something wrong\n");
-			exit(0);
-			break;
+		// siglaPais
+		} else if (strstr(field, "siglaPais")) {
+			ScanQuoteString(reg->siglaPais);
+			if (reg->siglaPais[0] == '\0')
+				strcpy(reg->siglaPais, "$$"); // If not set, set to $$
+
+		// nomePoPs
+		} else if (strstr(field, "nomePoPs")) {
+			ScanQuoteString(reg->nomePoPs);
+
+		// nomePais
+		} else if (strstr(field, "nomePais")) {
+			ScanQuoteString(reg->nomePais);
 		}
-//	if (action == DELETE) {
-//		file->head.status = '1';
-//		store_pops_header(file);
-//	}
+	}
 }
-*/

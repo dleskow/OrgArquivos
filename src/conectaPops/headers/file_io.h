@@ -1,6 +1,10 @@
-#include "file_structs.h"
+#ifndef CONN_FILE_IO_HEADERS
+#define CONN_FILE_IO_HEADERS
+
 #include <stdlib.h>
 #include <string.h>
+
+#include "file_structs.h"
 
 void create_conn_file (FILE* in, conectaPopsFile* file);                    // Cria .bin a partir de .csv
 void open_conn_file (conectaPopsFile* file, char mode[]);                   // Abre o arquivo, verifica existência e integridade
@@ -14,3 +18,5 @@ void store_conn_reg (conectaPopsFile* file, conectaPopsReg* neu);           // E
 void remove_conn_reg (conectaPopsFile* file, int rrn);                      // Remove registro e atualiza a pilha
 void read_conn_reg (conectaPopsReg* reg);                                   // Lê registro (lida com NULO)
 void print_conn_reg (conectaPopsReg* reg);                                  // Printa registro (lida com NULO)
+
+#endif

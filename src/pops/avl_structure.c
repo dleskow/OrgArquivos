@@ -4,10 +4,6 @@
 
 #include "headers/avl_structure.h"
 
-#define ERROR -1
-#define VOinfo_VALUE 0
-#define SUCCESS 1
-
 AVL createAVL() {
     AVL arv = (AVL) malloc(sizeof(struct avl_head));
     if (arv != NULL) {
@@ -18,9 +14,10 @@ AVL createAVL() {
 }
 
 void freeAVL(AVL arv) {
-    if (arv->root == NULL)
+    if (arv == NULL)
         return;
-    removeAVLBranch(arv, &(arv->root));
+
+    removeAVLBranch(arv, &arv->root);
     free(arv);
 }
 
@@ -58,8 +55,6 @@ int add2AVL(AVL arv, BLeaf** root, data info) {
         newN->rightN = NULL;
         newN->leftN = NULL;
         *root = newN;
-        printf("\n\n----[INSERTION]----\n");
-        AVLDisplay(arv->root, stdout);
         return 1;
     }
 
@@ -71,7 +66,6 @@ int add2AVL(AVL arv, BLeaf** root, data info) {
                     rotationLL(root);
                 else
                     rotationLR(root);
-                AVLDisplay(arv->root, stdout);
             }
         }
     } else {
@@ -82,7 +76,6 @@ int add2AVL(AVL arv, BLeaf** root, data info) {
                         rotationRR(root);
                     else
                         rotationRL(root);
-                    AVLDisplay(arv->root, stdout);
                 }
             }
         } else {
@@ -251,7 +244,6 @@ void AVLseekandMap(BLeaf* node,int* seq, int ind) {
 }
 
 void rotationLL(BLeaf** root) {
-    printf("\nRotating LL\n");
     BLeaf* oLeftie;
     oLeftie = (*root)->leftN;
     (*root)->leftN = oLeftie->rightN;
@@ -264,7 +256,6 @@ void rotationLL(BLeaf** root) {
 }
 
 void rotationRR(BLeaf** root) {
-    printf("\nRotating RR\n");
     BLeaf* oRightie;
     oRightie = (*root)->rightN;
     (*root)->rightN = oRightie->leftN;
