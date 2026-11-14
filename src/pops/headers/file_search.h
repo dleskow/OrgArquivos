@@ -1,3 +1,4 @@
+#include "../../fornecidas.h"
 #include "file_structs.h"
 #include "file_io.h"
 #include <stdlib.h>
@@ -16,7 +17,6 @@ typedef enum {
 
 void pops_search_by_field (popsFile* file, popsReg* filter, popsReg* update, Action action); // Busca por campo e realiza uma ação
 bool pops_filter_by_field (popsReg* reg, popsReg* filter);                                          // Verifica se o registro é filtrado (retorna bool)
-void pops_action_on_reg (popsFile* file, popsReg* current, popsReg* update, Action action);
+void pops_action_on_reg (popsFile* file, popsReg* current, popsReg* update, Action action, long long int offset);
 bool pops_reg_from_disk (popsFile* file, popsReg* read);
-// void read_pops_fields (popsReg* reg);                                                                      // Lê um registro
-// void pops_search_by_RRN (popsFile* file, int rrn, Action action);                                          // Busca por RRN
+void read_pops_fields (popsReg* reg);                                                                      // Lê um registro

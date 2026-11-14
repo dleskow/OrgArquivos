@@ -5,5 +5,5 @@
 
 // ~= checksum
 void BinarioNaTela (char *arquivo);
-// Não utilizada
+// Lê string com aspas, lidando com NULO
 void ScanQuoteString (char *str);
