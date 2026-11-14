@@ -18,6 +18,7 @@ int main(int argc, char* argv[]) {
 	FILE* input;
 	conectaPopsFile conn_file;
 	popsFile pops_file;
+	indexFile index_file;
 	char name_input[40];
 	// Funcionalidades
 	int funct;
@@ -41,23 +42,27 @@ int main(int argc, char* argv[]) {
 			}
 			open_pops_file(&pops_file, "wb");
 			create_pops_file(input, &pops_file);
-			// TODO: open_pops_index();
+
 			fclose(input);
 			fclose(pops_file.file);
+
 			BinarioNaTela(pops_file.name);
 			break;
 		case 9:
-			scanf("%s%s", name_input, pops_file.index.name);
-			input = fopen(name_input, "r");
-			if (!input) {
-				printf("Falha no processamento do arquivo.\n");
-				exit(0);
+			scanf("%s%s", name_input, index_file.name);
+
+			// Quero pensar em outra maneira de fazer isso, porque por enquanto está ruim
+			if (strcmp(name_input, pops_file.name) == 0) {
+				open_pops_file(&pops_file, "rb");
+
+				// Criação do arquivo de índice e atribuição dos dados deste aos respectivos campos da struct popsFile dentro de create_index_file
+				open_index_file(&index_file, "wb");
+				create_index_file(&pops_file, &index_file);
+
+				fclose(pops_file.file);
+				fclose(pops_file.index.file);
+				BinarioNaTela(pops_file.index.name);
 			}
-			open_pops_index_file(&pops_file, "wb");
-			create_pops_index_file(input, &pops_file);
-			fclose(input);
-			fclose(pops_file.index.file);
-			BinarioNaTela(pops_file.index.name);
 			break;
 		case 10:
 			scanf("%s", pops_file.name);

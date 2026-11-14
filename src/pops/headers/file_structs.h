@@ -10,6 +10,10 @@
 
 // 25 bytes
 #define POPS_HEADER_SIZE 25
+
+// 1 byte
+#define INDEX_HEADER_SIZE 1
+
 typedef struct {
 	char status;                  // Se está intacto
 	long long int topoLista;      // Aponta para o topo da lista de registros removidos
@@ -17,6 +21,10 @@ typedef struct {
 	int nroRegRem;                // nº de registros removidos
 	int nroPoPs;                  // nº de PoPs guardados
 } popsHeader;
+
+typedef struct {
+	char status;                  // Se está intacto
+} indexHeader;
 
 #define STR_SEPARATOR '|'
 typedef struct {
@@ -29,20 +37,25 @@ typedef struct {
 	char nomePais[MAX_CAMPOS_VARIAVEIS]; // Nome do país
 } popsReg;
 
-// Ajuda na manipulação do índice
 typedef struct {
-	char status;  // Cabeçalho
-	FILE* file;
-	char name[40];
-} popsIndex;
+	int idPoPs; // Chave de busca, o idPoPs do registro
+	long long int byteoffset; // Byte exato em relação ao princípio do arquivo onde ele começa
+} indexReg;
 
-// Ajuda na manipulação do arquivo
+// Ajuda na manipulação do arquivo de índice
 typedef struct {
 	char name[40];
 	FILE* file;
-	popsIndex index_name[40];
+	indexHeader head;
+} indexFile;
+
+// Ajuda na manipulação do arquivo de dados
+typedef struct {
+	char name[40];
+	FILE* file;
 	popsHeader head;
-	popsIndex index;
+	indexFile index;
+	char index_name[40];
 } popsFile;
 
 #endif

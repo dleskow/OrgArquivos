@@ -1,4 +1,5 @@
 #include "headers/file_io.h"
+#include "headers/file_search.h"
 
 /*
  * Função: create_pops_file
@@ -56,17 +57,6 @@ void create_pops_file (FILE* in, popsFile* file) {
 	store_pops_header(file);
 }
 
-/*
- * Função: create_pops_index
- * Visão geral: Cria índice do arquivo pops
- * Entrada: (popsFile*) do arquivo pops
- * Saída: (void)
- * Escreve em disco: 2x o header, N índices
- * Posição do cursor no arquivo após uso: fim do arquivo
- */
-void create_pops_index (popsFile* file) {
-	return;
-}
 
 // Abre o arquivo e puxa o cabeçalho, quando cabível
 void open_pops_file (popsFile* file, char mode[]) {
@@ -105,6 +95,38 @@ void store_pops_header (popsFile* file) {
 	fwrite(&file->head.proxByteOffset, sizeof(long long int), 1, file->file);
 	fwrite(&file->head.nroRegRem,      sizeof(int),           1, file->file);
 	fwrite(&file->head.nroPoPs,        sizeof(int),           1, file->file);
+}
+
+
+// Abre o arquivo de index e acessa o cabeçalho, quando possivel
+void open_index_file (indexFile* file, char mode[]) {
+	// Abre arquivo de index
+	file->file = fopen(file->name, mode);
+	if (!file->file) {
+		printf("Falha no processamento do arquivo.\n");
+		exit(0);
+	}
+	// Se você vai só escrever ele (acessando pela primeira vez), então não precisa ler o header
+	if (strstr(mode, "w"))
+		return;
+
+	// Se vai ler, é preciso consultar o status
+	read_index_header(file);
+	if (file->head.status != '1') {
+		printf("Falha no processamento do arquivo.\n");
+		exit(0);
+	}
+}
+// Lê o cabeçalho do arquivo de índice
+void read_index_header (indexFile* file) {
+	fseek(file->file, 0, SEEK_SET);
+	fread(&file->head.status,         sizeof(char),          1, file->file);
+}
+
+// Grava o cabeçalho do arquivo de índice
+void store_index_header (indexFile* file) {
+	fseek(file->file, 0, SEEK_SET);
+	fwrite(&file->head.status,         sizeof(char),          1, file->file);
 }
 
 /*

@@ -12,6 +12,11 @@ typedef enum {
 	UPDATE = 3,
 } Action;
 
+typedef enum {
+	FOR_INDEX = 1,
+	COMPLETE = 2,
+} Read_Mode;
+
 #endif
 
 void pops_search_by_field (popsFile* file, popsReg* filter, popsReg* update, Action action); // Busca por campo e realiza uma ação

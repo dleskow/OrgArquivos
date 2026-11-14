@@ -96,7 +96,7 @@ void pops_action_on_reg (popsFile* file, popsReg* current, popsReg* update, Acti
 	}
 }
 
-bool pops_reg_from_disk (popsFile* file, popsReg* read) {
+bool pops_reg_from_disk (popsFile* file, popsReg* read, Read_Mode mode) {
 	// Se removido, pula o registro e retorna falso
 	fread(&read->removido,        sizeof(char), 1, file->file);
 	fread(&read->tamanhoRegistro, sizeof(int),  1, file->file);
@@ -111,18 +111,23 @@ bool pops_reg_from_disk (popsFile* file, popsReg* read) {
 	// Lê campos 
 	// Campos de tamanho fixo
 	fread(&read->idPoPs,    sizeof(int) , 1, file->file);
-	fread(&read->siglaPais, sizeof(char), 2, file->file);
-	// Campos de tamanho variável
-	char buffer[2 * MAX_CAMPOS_VARIAVEIS];
-	char* buffer_ptr = buffer;
-	char* string;
-	fread(&buffer, read->tamanhoRegistro -2*sizeof(int) -3*sizeof(char) -sizeof(long long int) , 1, file->file);
-	string = strsep(&buffer_ptr, "|");
-	strcpy(read->nomePoPs, string); // Sem perigo de BOF, porque restringimos as strings MAX_CAMPOS_VARIAVEIS já na entrada
-	string = strsep(&buffer_ptr, "|");
-	strcpy(read->nomePais, string);
+
+	if (mode == COMPLETE) { // Modo de uso da função para leitura completa do registro. Caso contrário, lê apenas o essencial para indexar.
+		fread(&read->siglaPais, sizeof(char), 2, file->file);
+		// Campos de tamanho variável
+		char buffer[2 * MAX_CAMPOS_VARIAVEIS];
+		char* buffer_ptr = buffer;
+		char* string;
+		fread(&buffer, read->tamanhoRegistro -2*sizeof(int) -3*sizeof(char) -sizeof(long long int) , 1, file->file);
+		string = strsep(&buffer_ptr, "|");
+		strcpy(read->nomePoPs, string); // Sem perigo de BOF, porque restringimos as strings MAX_CAMPOS_VARIAVEIS já na entrada
+		string = strsep(&buffer_ptr, "|");
+		strcpy(read->nomePais, string);
+	}
+
 	return true;
 }
+
 /*
 void read_pops_fields (popsReg* reg) {
 	int n;
