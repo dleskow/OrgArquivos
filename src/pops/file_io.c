@@ -250,7 +250,7 @@ void update_pops_reg (popsReg* reg, popsReg* update) {
  * Posição do cursor no arquivo requerida antes do uso: Início do registro sendo removido
  * Posição do cursor no arquivo após uso: fim do registro em questão
  */
-void remove_pops_reg(popsFile* file, long long int offset) {
+void remove_pops_reg (popsFile* file, long long int offset) {
 // DEBUG: printf("Start: %d\n", (int)ftell(file->file));
 	// removido
 	char status_rem = '1';

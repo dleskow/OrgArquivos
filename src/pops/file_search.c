@@ -21,7 +21,7 @@ void pops_search_by_field (popsFile* file, popsReg* filter, popsReg* update, Act
 			fseek(file->file, offset, SEEK_SET);
 			any_register = true;
 			// Obs.: nunca retorna registro removido, pois estes não são indexados: não precisa verificar o retorno da leitura
-			not_removed = pops_reg_from_disk(file, &current);
+			not_removed = pops_reg_from_disk(file, &current, COMPLETE);
 			pops_action_on_reg(file, &current, update, action, offset);
 		}
 	} else { // Se campo não indexado, percorre o arquivo inteiro
@@ -33,7 +33,7 @@ void pops_search_by_field (popsFile* file, popsReg* filter, popsReg* update, Act
 // DEBUG: printf("Searching...\n");
 // DEBUG: printf("Now: %d (pos=%d)\n", (int)ftell(file->file), pos);
 			// Pula o registro se removido
-			bool not_removed = pops_reg_from_disk(file, &current);
+			bool not_removed = pops_reg_from_disk(file, &current, COMPLETE);
 			if (!not_removed) // aka if (removed)
 				continue;
 
@@ -129,7 +129,7 @@ void pops_action_on_reg (popsFile* file, popsReg* current, popsReg* update, Acti
  * Posição do cursor no arquivo requerida antes do uso: início do registro de origem
  * Posição do cursor no arquivo após uso: fim do registro lido
  */
-bool pops_reg_from_disk (popsFile* file, popsReg* read) {
+bool pops_reg_from_disk (popsFile* file, popsReg* read, readMode mode) {
 	// Se removido, pula o registro e retorna falso
 	fread(&read->removido,        sizeof(char), 1, file->file);
 	fread(&read->tamanhoRegistro, sizeof(int),  1, file->file);
@@ -145,13 +145,17 @@ bool pops_reg_from_disk (popsFile* file, popsReg* read) {
 	// Lê campos 
 	// Campos de tamanho fixo
 	fread(&read->idPoPs,    sizeof(int) , 1, file->file);
+	if (mode == INDEX) { // Se for apenas para indexar, não precisa ler o resto
+		fseek(file->file, read->tamanhoRegistro -2*sizeof(int) -sizeof(char) -sizeof(long long int), SEEK_CUR);
+		return true;
+	}
 	fread(&read->siglaPais, sizeof(char), 2, file->file);
 
 	// Campos de tamanho variável
 	char buffer[2 * MAX_CAMPOS_VARIAVEIS];
 	char* buffer_ptr = buffer;
 	char* string;
-	fread(&buffer, read->tamanhoRegistro -2*sizeof(int) -3*sizeof(char) -sizeof(long long int) , 1, file->file);
+	fread(&buffer, read->tamanhoRegistro -2*sizeof(int) -3*sizeof(char) -sizeof(long long int), 1, file->file);
 
 	// Lida com os separadores das strings
 	string = strsep(&buffer_ptr, "|");

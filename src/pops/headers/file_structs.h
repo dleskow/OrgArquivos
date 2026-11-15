@@ -4,6 +4,8 @@
 #ifndef POPS_FILE_STRUCT_HEADERS
 #define POPS_FILE_STRUCT_HEADERS
 
+/*---------- PoPs ----------*/
+
 #define NO_FILTER_POPS_INT -2
 #define NO_FILTER_POPS_CHAR '*'
 #define MAX_CAMPOS_VARIAVEIS 151
@@ -30,9 +32,26 @@ typedef struct {
 	char nomePais[MAX_CAMPOS_VARIAVEIS]; // Nome do país
 } popsReg;
 
-// Ajuda na manipulação do índice
+/*---------- Índice ----------*/
+
+// 1 byte
+#define INDEX_HEADER_SIZE 1
 typedef struct {
-	char status;  // Cabeçalho
+	char status;                  // Se está intacto
+} popsIndexHeader;
+
+typedef struct {
+	int idPoPs;               // Chave de busca, o idPoPs do registro
+	long long int byteOffset; // Byte exato em relação ao princípio do arquivo onde ele começa
+} popsIndexReg;
+
+/*---------- Auxiliares ----------*/
+
+// Ajuda na manipulação do índice
+typedef struct avl_head* AVL;
+typedef struct {
+	popsIndexHeader head;
+	AVL index;             // O índice de fato, guardado como uma AVL
 	FILE* file;
 	char name[40];
 } popsIndex;
