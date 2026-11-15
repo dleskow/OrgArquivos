@@ -1,5 +1,6 @@
 #include "headers/file_io.h"
 #include "headers/file_search.h"
+#include "headers/index.h"
 
 /*
  * Função: create_pops_file
@@ -131,26 +132,6 @@ void store_pops_header (popsFile* file) {
 	fwrite(&file->head.nroPoPs,        sizeof(int),           1, file->file);
 }
 
-
-// Abre o arquivo de index e acessa o cabeçalho, quando possivel
-void open_index_file (indexFile* file, char mode[]) {
-	// Abre arquivo de index
-	file->file = fopen(file->name, mode);
-	if (!file->file) {
-		printf("Falha no processamento do arquivo.\n");
-		exit(0);
-	}
-	// Se você vai só escrever ele (acessando pela primeira vez), então não precisa ler o header
-	if (strstr(mode, "w"))
-		return;
-
-	// Se vai ler, é preciso consultar o status
-	read_index_header(file);
-	if (file->head.status != '1') {
-		printf("Falha no processamento do arquivo.\n");
-		exit(0);
-	}
-}
 // Lê o cabeçalho do arquivo de índice
 void read_index_header (indexFile* file) {
 	fseek(file->file, 0, SEEK_SET);
@@ -165,16 +146,46 @@ void store_index_header (indexFile* file) {
 }
 
 /*
+ * Coordena as inserções de registros
+ * Entrada: arquivo PoPs aberto em rb+, e quantidade de inserções.
+ * Grava os novos registros, atualiza a AVL e salva o índice ao final
+ * Os arquivos permanecem abertos para serem finalizados depois da chamada
+ */
+void pops_insertions (popsFile* file, int insertions) {
+
+    AVL tree = load_index_tree(&file->index);
+
+    if (tree == NULL) { // Verificação clássica
+        printf("Falha no processamento do arquivo.\n");
+        exit(0);
+    }
+
+    file->index.head.status = '0'; // Gravando instabilidade momentânea do arquivo
+    store_index_header(&file->index);
+
+    for (int i = 0; i < insertions; i++) {
+        popsReg current;
+        read_pops_reg(&current);
+
+        long long int offset = insert_pops_reg(file, &current);
+        insert_pops_index(tree, current.idPoPs, offset);
+    }
+
+    store_pops_index(file, tree);
+    freeAVL(tree);
+}
+
+/*
  * Função: pops_reg_to_disk
  * Visão geral: Grava um novo registro no disco -> acha a posição e chama pops_reg_to_disk(). Além disso, atualiza o índice de acordo.
  * Entradas: (popsFile*) do arquivo de destino e (popsReg*) do registro novo
- * Saída: --
+ * Saída: offeset da posição do registro inserido
  * Escreve em disco: 1 registro
  * Posição do cursor no arquivo requerida antes do uso: --
  * Posição do cursor no arquivo após uso: fim do registro inserido
  */
 // 
-void insert_pops_reg (popsFile* file, popsReg* neu) { // neu = new (alemão), mas sem keyword reservada
+long long int insert_pops_reg (popsFile* file, popsReg* neu) { // neu = new (alemão), mas sem keyword reservada
 	long long int offset = file->head.topoLista;
 	int size = 0;
 	long long int encadeamento;
@@ -192,11 +203,14 @@ void insert_pops_reg (popsFile* file, popsReg* neu) { // neu = new (alemão), ma
 	if (size >= neu->tamanhoRegistro) {
 		neu->tamanhoRegistro = size;
 		file->head.topoLista = encadeamento;
+		file->head.nroRegRem--;
+
 		fseek(file->file, -sizeof(char) -sizeof(int) -sizeof(long long int), SEEK_CUR);
 	// Else insere no fim do arquivo (se lista vazia ou topo da lista muito pequeno)
 	} else {
 		offset = file->head.proxByteOffset;
 		file->head.proxByteOffset += neu->tamanhoRegistro;
+
 		fseek(file->file, offset, SEEK_SET);
 	}
 
@@ -204,9 +218,7 @@ void insert_pops_reg (popsFile* file, popsReg* neu) { // neu = new (alemão), ma
 	// Insere de fato (cursor do arquivo já foi ajustado à posição correta)
 	pops_reg_to_disk(file, neu);
 
-	// Adiciona ao índice
-	// TODO: adicionar linha abaixo
-//	insert_pops_index(file, neu->idPoPs, offset);
+	return offset;
 }
 
 /*

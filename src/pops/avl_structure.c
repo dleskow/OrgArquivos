@@ -102,7 +102,7 @@ int removeAVLBranch(AVL arv, BLeaf** node) { // Não atualizado para AVL
 }
 
 
-int removeAVLLeaf(BLeaf** node, int value) { //Não atualizado para AVL
+int removeAVLLeaf(BLeaf** node, int value) {
 	if (*node == NULL){
 	    return 0;
 	}
@@ -160,20 +160,22 @@ int removeAVLLeaf(BLeaf** node, int value) { //Não atualizado para AVL
 	return res;
 }
 
-BLeaf** consultAVL(AVL arv, int idPoPs) {
+data consultAVL(AVL arv, int idPoPs) {
+    data not_found = {-1, -1};
     if (arv == NULL)
-        return NULL;
-    BLeaf** cur = &(arv->root);
-    while (*cur != NULL) {
-        if (idPoPs == (*cur)->info.idPoPs) {
-            return cur;
-        } else if (idPoPs < (*cur)->info.idPoPs) {
-            cur = &((*cur)->leftN);
+        return not_found;
+
+    BLeaf* cur = arv->root;
+    while (cur != NULL) {
+        if (idPoPs == cur->info.idPoPs) {
+            return cur->info;
+        } else if (idPoPs < cur->info.idPoPs) {
+            cur = cur->leftN;
         } else {
-            cur = &((*cur)->rightN);
+            cur = cur->rightN;
         }
     }
-    return NULL;
+    return not_found;
 }
 
 void AVLDisplay(BLeaf* root, FILE* fp) {

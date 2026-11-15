@@ -25,7 +25,7 @@ int main(int argc, char* argv[]) {
 	// Argumentos das funcionalidades
 	conectaPopsReg empty_conn_reg = (conectaPopsReg){'0', -1, NO_FILTER_CONN_INT, NO_FILTER_CONN_INT, NO_FILTER_CONN_INT, NO_FILTER_CONN_CHAR};
 	conectaPopsReg conn_filter, conn_update;
-	popsReg empty_pops_reg = (popsReg){'0', NO_FILTER_POPS_INT, -1, NO_FILTER_POPS_INT, .siglaPais = NO_FILTER_POPS_CHAR, .nomePoPs = NO_FILTER_POPS_CHAR, .nomePais = NO_FILTER_POPS_CHAR};
+	popsReg empty_pops_reg = (popsReg){'0', NO_FILTER_POPS_INT, -1, NO_FILTER_POPS_INT, {NO_FILTER_POPS_CHAR}, {NO_FILTER_POPS_CHAR}, {NO_FILTER_POPS_CHAR}};
 	popsReg pops_filter, pops_update;
 	int searches, rrn;
 	// Joga para a funcionalidade pedida
@@ -42,6 +42,7 @@ int main(int argc, char* argv[]) {
 				exit(0);
 			}
 			open_pops_file(&pops_file, "wb");
+			create_pops_file(input, &pops_file);
 
 			fclose(input);
 			fclose(pops_file.file);
@@ -69,9 +70,15 @@ int main(int argc, char* argv[]) {
 		// Printa tudo do .bin
 		case 10:
 			scanf("%s", pops_file.name);
+
+			// Abre o arquivo pops
 			open_pops_file(&pops_file, "rb");
+
+			// Busca por todo o arquivo utilizando um filtro vazio de maneira a printar todos os registros (não utiliza AVL)
 			pops_filter = empty_pops_reg;
-			pops_search_by_field(&pops_file, &pops_filter, NULL, PRINT);
+			pops_search_by_field(&pops_file, &pops_filter, NULL, PRINT, NULL);
+
+			// Fecha o arquivo pops
 			fclose(pops_file.file);
 			break;
 		// Printa todos que seguem o filtro utilizado
@@ -79,38 +86,31 @@ int main(int argc, char* argv[]) {
 			// Lê variáveis e abre arquivos
 			scanf("%s%s", pops_file.name, pops_file.index.name);
 			open_pops_file(&pops_file, "rb");
-			open_index_file(&index_file, "rb");
+			open_index_file(&(pops_file.index), "rb");
+
 			scanf("%d", &searches);
+			
+			// Reúne todas as buscas utilizando uma única AVL
+			// Seleciona a consulta sem modificar os arquivos.
+			pops_searches(&pops_file, searches, PRINT);
 
-			// Buscas
-			for (int i = 0; i < searches; i++) {
-				pops_filter = empty_pops_reg;
-				read_pops_fields(&pops_filter);
-				pops_search_by_field(&pops_file, &pops_filter, NULL, PRINT);
-				printf("\n");
-			}
-
-			// Encerra: fecha arquivos
+			// Fecha arquivos
 			fclose(pops_file.file);
-			// TODO: devolver próxima linha
-			// fclose(pops_file.index.file);
+			fclose(pops_file.index.file);
 			break;
 		// Apaga todos que seguem o filtro utilizado
 		case 12:
 			// Lê variáveis e abre arquivos
 			scanf("%s%s", pops_file.name, pops_file.index.name);
 			open_pops_file(&pops_file, "rb+");
-			open_index_file(&index_file, "rb+");
+			open_index_file(&pops_file.index, "rb+");
+
 			scanf("%d", &searches);
 
-			// Buscas e deleções
-			for (int i = 0; i < searches; i++) {
-				pops_filter = empty_pops_reg;
-				read_pops_fields(&pops_filter);
-				pops_search_by_field(&pops_file, &pops_filter, NULL, DELETE);
-			}
+			// Reúne todos as deleções em uma busca
+			pops_searches(&pops_file, searches, DELETE);
 
-			// Encerra: fecha arquivos
+			// Fecha arquivos
 			pops_file.head.status = '1';
 			store_pops_header(&pops_file);
 			fclose(pops_file.file);
@@ -125,16 +125,13 @@ int main(int argc, char* argv[]) {
 			// Lê variáveis e abre arquivos
 			scanf("%s%s", pops_file.name, pops_file.index.name);
 			open_pops_file(&pops_file, "rb+");
-			open_index_file(&index_file, "rb+");
+			open_index_file(&pops_file.index, "rb+");
 			scanf("%d", &searches);
 
-			// Inserções
-			for (int i = 0; i < searches; i++) {
-				read_pops_reg(&pops_update);
-				insert_pops_reg(&pops_file, &pops_update);
-			}
+			// Reúne todos as inserções em uma chamada
+			pops_insertions(&pops_file, searches);
 
-			// Encerra: fecha arquivos
+			// Fecha arquivos
 			pops_file.head.status = '1';
 			store_pops_header(&pops_file);
 			fclose(pops_file.file);
@@ -158,7 +155,8 @@ int main(int argc, char* argv[]) {
 				read_pops_fields(&pops_filter);
 				pops_update = empty_pops_reg;
 				read_pops_fields(&pops_update);
-				pops_search_by_field(&pops_file, &pops_filter, &pops_update, UPDATE);
+				// ALTERADO: mantém a busca sequencial enquanto a manutenção do índice está pendente.
+				pops_search_by_field(&pops_file, &pops_filter, &pops_update, UPDATE, NULL);
 			}
 
 			// Encerra: fecha arquivos

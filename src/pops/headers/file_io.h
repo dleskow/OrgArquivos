@@ -22,7 +22,9 @@ void store_index_header (indexFile* file);                             // Passa 
 void read_index_header (indexFile* file);                              // Lê o cabeçalho do arquivo de index e guarda na RAM (struct.indexHeader)
 void store_index_header (indexFile* file);                             // Passa o cabeçalho da RAM para o disco
 
-void insert_pops_reg (popsFile* file, popsReg* neu);           // Escreve registro no disco
+void pops_insertions (popsFile* file, int insertions); // Faz a quantidade de inserções requeridas no popsFile
+
+long long int insert_pops_reg (popsFile* file, popsReg* neu);           // Escreve registro no disco
 void pops_reg_to_disk (popsFile* file, popsReg* neu);
 void update_pops_reg (popsReg* reg, popsReg* update);
 void remove_pops_reg (popsFile* file, long long int offset);                      // Remove registro e atualiza a pilha

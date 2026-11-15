@@ -1,8 +1,46 @@
 #include "headers/file_search.h"
 #include "headers/index.h"
 
-// Busca por campo
-void pops_search_by_field (popsFile* file, popsReg* filter, popsReg* update, Action action) {
+/*
+ * Coordena buscas e ações utilizando a mesma AVL durante o lote.
+ * Entrada: arquivo PoPs (levando em conta que ele e seu índice já estão abertos) e quantidade de buscas
+ * Saída: imprime as buscas ou grava o índice após as remoções.
+ * Os arquivos permanecem abertos para que o chamador possa fechá-los.
+ */
+void pops_searches (popsFile* file, int searches, Action action) {
+    AVL tree = load_index_tree(&file->index); // Constrói a árvore a partir do arquivo de índice
+
+    if (tree == NULL) { // Verifica se a árvore carregou corretamente
+        printf("Falha no processamento do arquivo.\n");
+        exit(0);
+    }
+
+    // Criação do filtro padrão (vazio)
+    popsReg empty_filter = {'0', NO_FILTER_POPS_INT, -1, NO_FILTER_POPS_INT, {NO_FILTER_POPS_CHAR}, {NO_FILTER_POPS_CHAR}, {NO_FILTER_POPS_CHAR}};
+
+    // Mantém o índice inconsistente enquanto as remoções estão em andamento.
+    if (action == DELETE) {
+        file->index.head.status = '0';
+        store_index_header(&file->index);
+    }
+
+    for (int i = 0; i < searches; i++) {
+        popsReg filter = empty_filter;
+        read_pops_fields(&filter);
+        pops_search_by_field(file, &filter, NULL, action, tree);
+		if (action == PRINT)
+			printf("\n");
+    }
+
+    // Salva a AVL no arquivo de índice
+    if (action == DELETE || action == UPDATE || action == INSERTION)
+        store_pops_index(file, tree);
+
+	// Libera a árvore
+    freeAVL(tree);
+}
+
+void pops_search_by_field (popsFile* file, popsReg* filter, popsReg* update, Action action, AVL tree) {
 	// TODO: Verificar corretude do status a todo momento: fazer isso na main, por causa das que usam loops
 	/*
 	if (action == DELETE || action == UPDATE) {
@@ -13,16 +51,22 @@ void pops_search_by_field (popsFile* file, popsReg* filter, popsReg* update, Act
 	bool any_register = false; // Para poder dizer "Registro Inexistente", se for o caso
 	bool not_removed;          // Para saber se o registro não está removido
 	popsReg current;           // Registro lido
+
 	// Caso em que o índice é útil
-	if (filter->idPoPs != NO_FILTER_POPS_INT) {
+	if (tree != NULL && filter->idPoPs != NO_FILTER_POPS_INT) { // Verifica se a árvore é válida e se existe filtro
 		// Basta uma busca, pois todo idPoPs é único
-		long long int offset = search_pops_index(file, filter->idPoPs);
+		long long int offset = search_pops_index(tree, filter->idPoPs);
 		if (offset >= 0) {
+			// ALTERADO: lê o registro na posição retornada pela consulta à AVL.
 			fseek(file->file, offset, SEEK_SET);
-			any_register = true;
-			// Obs.: nunca retorna registro removido, pois estes não são indexados: não precisa verificar o retorno da leitura
 			not_removed = pops_reg_from_disk(file, &current, COMPLETE);
-			pops_action_on_reg(file, &current, update, action, offset);
+
+			if (not_removed && pops_filter_by_field(&current, filter)) {
+				any_register = true;
+				if (action != PRINT)
+					fseek(file->file, offset, SEEK_SET);
+				pops_action_on_reg(file, &current, update, action, offset, tree);
+			}
 		}
 	} else { // Se campo não indexado, percorre o arquivo inteiro
 		// Posiciona no início do arquivo
@@ -45,13 +89,13 @@ void pops_search_by_field (popsFile* file, popsReg* filter, popsReg* update, Act
 			// Se é um registro selecionado, atua conforme requerido
 			if (action != PRINT) // Se não é PRINT, precisa voltar ao início do registro
 				fseek(file->file, -current.tamanhoRegistro, SEEK_CUR);
-			pops_action_on_reg(file, &current, update, action, pos);
+			pops_action_on_reg(file, &current, update, action, pos, tree);
 		}
 	}
 
 	// Encerra busca
 	if (action == PRINT && !any_register)
-		printf("Registro inexistente\n");
+		printf("Registro inexistente.\n");
 }
 
 bool pops_filter_by_field (popsReg* reg, popsReg* filter) {
@@ -74,15 +118,19 @@ bool pops_filter_by_field (popsReg* reg, popsReg* filter) {
 	return true;
 }
 
-void pops_action_on_reg (popsFile* file, popsReg* current, popsReg* update, Action action, long long int offset) {
+// ALTERADO: usa a mesma AVL nas exclusões do registro e da chave indexada.
+void pops_action_on_reg (popsFile* file, popsReg* current, popsReg* update, Action action, long long int offset, AVL tree) {
 	// Não precisa verificar se o índice está aberto, já é uma condição da entrada (que sempre fornece o índice)
 	switch (action) {
 	case DELETE:
 		remove_pops_reg(file, offset);
-		remove_pops_index(file);
+		remove_pops_index(tree, current->idPoPs);
 		break;
 	case PRINT:
 		print_pops_reg(current);
+		break;
+	case INSERTION:
+		insert_pops_index(tree, current->idPoPs, offset);
 		break;
 	case UPDATE: {
 		update_pops_reg(current, update);

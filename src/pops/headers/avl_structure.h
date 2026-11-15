@@ -39,10 +39,7 @@ int add2AVL(AVL arv, BLeaf** root, data info);
 int removeAVLLeaf(BLeaf** node, int value);
 int removeAVLBranch(AVL arv, BLeaf** node);
 
-int balanceMessyTree(AVL* pArv);
-int pruneAndBalance(AVL* pArv, BLeaf** node);
-
-BLeaf** consultAVL(AVL arv, int idPoPs);
+data consultAVL(AVL arv, int idPoPs);
 int* AVL2LeveledArray(BLeaf* root);
 void AVLseekandMap(BLeaf* node, int* seq, int ind);
 
@@ -53,10 +50,6 @@ void rotationRL(BLeaf** root);
 
 void AVLrePrint(char ch, int q);
 int AVLprintValue(int value, int mode);
-
-void AVLfprintPreOrder(BLeaf* root, FILE* fp, int mode);
-void AVLfprintInOrder(BLeaf* root, FILE* fp, int mode);
-void AVLfprintPostOrder(BLeaf* root, FILE* fp);
 
 void AVLDisplay(BLeaf* root, FILE* fp);
 

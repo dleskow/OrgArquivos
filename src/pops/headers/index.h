@@ -12,13 +12,14 @@ bool store_pops_index_tree (const BLeaf* root, indexFile* index_file);
 void open_pops_index_file (popsFile* file, char mode[]);                   // Abre o arquivo, verifica existência e integridade
 void create_pops_index_file (popsFile* pops_file, indexFile* index_file);                    // Cria .bin a partir de .csv
 
-long long int search_pops_index (popsFile* file, int idPoPs);                  // Lê o cabeçalho do arquivo e guarda na RAM (struct.header)
+AVL load_index_tree (indexFile* index_file);
 
-void insert_pops_index (popsFile* file);                              // Lê o cabeçalho do arquivo e guarda na RAM (struct.header)
-void remove_pops_index (popsFile* file);                              // Lê o cabeçalho do arquivo e guarda na RAM (struct.header)
+long long int search_pops_index (AVL tree, int idPoPs);
+
+void insert_pops_index (AVL tree, int idPoPs, long long int offset);                              // Lê o cabeçalho do arquivo e guarda na RAM (struct.header)
+void remove_pops_index (AVL tree, int idPoPs);                        // Remove o índice da árvore a partir do idPoPs
 void update_pops_index (popsFile* file);                              // Lê o cabeçalho do arquivo e guarda na RAM (struct.header)
 
-void store_pops_index_header (popsFile* file);                        // Escreve header do índice no disco
-void store_pops_index (popsFile* file);                               // Escreve índice no disco
+void store_pops_index (popsFile* file, AVL tree);
 
 #endif

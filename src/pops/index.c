@@ -76,13 +76,33 @@ bool store_pops_index_tree (const BLeaf* root, indexFile* index_file) {
 }
 
 /*
- * Função: abort_index_creation
+ * Função: abort_avl_creation
  * Visão geral: Liberar espaço da AVL e encerrar o programa corretamente caso algum erro ocorra no processo de criação do arquivo de índice
  */
-void abort_index_creation(AVL tree) {
+void abort_avl_creation(AVL tree) {
 	freeAVL(tree);
     printf("Falha no processamento do arquivo.\n");
     exit(0);
+}
+
+// Abre o arquivo de index e acessa o cabeçalho, quando possivel
+void open_index_file (indexFile* file, char mode[]) {
+	// Abre arquivo de index
+	file->file = fopen(file->name, mode);
+	if (!file->file) {
+		printf("Falha no processamento do arquivo.\n");
+		exit(0);
+	}
+	// Se você vai só escrever ele (acessando pela primeira vez), então não precisa ler o header
+	if (strstr(mode, "w"))
+		return;
+
+	// Se vai ler, é preciso consultar o status
+	read_index_header(file);
+	if (file->head.status != '1') {
+		printf("Falha no processamento do arquivo.\n");
+		exit(0);
+	}
 }
 
 /*
@@ -102,13 +122,13 @@ void create_pops_index_file (popsFile* pops_file, indexFile* index_file) {
     store_index_header(index_file);
 
 	if (tree == NULL || ferror(index_file->file)) // Faz verificações de segurança e aborta caso necessário
-        abort_index_creation(tree);
+        abort_avl_creation(tree);
 
     if (!load_pops_index_tree(pops_file, tree)) // Carrega a árvore de índices e aborta se der errado
-        abort_index_creation(tree);
+        abort_avl_creation(tree);
 
     if (!store_pops_index_tree(tree->root, index_file)) // Grava a árvore de índices no arquivo de índice e aborda se der errado
-		abort_index_creation(tree);
+		abort_avl_creation(tree);
 
     // Só atualiza a consistência após gravar tudo;
     index_file->head.status = '1';
@@ -123,23 +143,88 @@ void create_pops_index_file (popsFile* pops_file, indexFile* index_file) {
     return;
 }
 
-long long int search_pops_index (popsFile* file, int idPoPs) {
-	return 0;
+/*
+ * Carrega uma AVL a partir de um arquivo de índices já aberto
+ * Entrada: indexFile aberto em modo de leitura.
+ * Saída: AVL pronta, inclusive vazia; NULL em caso de falha
+ * O chamador é responsável por liberar a árvore com freeAVL
+ * Posição do cursor após sucesso: fim do arquivo de índices
+ */
+AVL load_index_tree (indexFile* index_file) {
+    if (index_file->file == NULL)
+        return NULL;
+
+    // Confere o status no disco para não aceitar um arquivo sem cabeçalho.
+    fseek(index_file->file, 0, SEEK_SET);
+    if (fread(&index_file->head.status, sizeof(char), 1, index_file->file) != 1 || index_file->head.status != '1')
+        return NULL;
+
+    AVL tree = createAVL();
+    if (tree == NULL) // Verifica se a criação da árvore funcionou
+        return NULL;
+
+    while (true) {
+        indexReg entry;
+
+        int bytes_read = fread(&entry.idPoPs, 1, sizeof(int), index_file->file);
+        bytes_read += fread(&entry.byteoffset, 1, sizeof(long long int), index_file->file); // Guarda a quantidade de bytes lido para verificar
+        if (feof(index_file->file) || bytes_read != 12) // Se a leitura for inválida ou chegar no fim do arquivo, encerra o loop
+            break;
+
+        if (add2AVL(tree, &tree->root, entry) != SUCCESS)
+            abort_avl_creation(tree);
+
+        // Soma o valor da AVL
+        tree->avlSize++;
+    }
+    return tree;
 }
 
-void insert_pops_index (popsFile* file) {
-	return;
+// Busca na ávore o byteoffset do idPoPs requerido, retorna -1 se não achar
+long long int search_pops_index (AVL tree, int idPoPs) {
+    data data_found = consultAVL(tree, idPoPs);
+    return data_found.byteoffset;
 }
 
-void remove_pops_index (popsFile* file) {
-	return;
+void insert_pops_index (AVL tree, int idPoPs, long long int offset) {
+    indexReg neuIndex = {idPoPs, offset};
+
+    if (add2AVL(tree, &tree->root, neuIndex) == SUCCESS) // Adiciona o índice à AVL
+        tree->avlSize++;
+    
+    return;
+}
+
+// Remove o índice do respectivo idPoPs da AVL.
+void remove_pops_index (AVL tree, int idPoPs) {
+    if (removeAVLLeaf(&tree->root, idPoPs) == SUCCESS) {
+        tree->avlSize--;
+    }
+    return;
 }
 
 void update_pops_index (popsFile* file) {
 	return;
 }
 
-void store_pops_index (popsFile* file) {
-	return;
+/*
+ * Função: grava novamento o arquivo de índices após as remoções
+ * Abre o arquivo limpando a versão anterior
+ * O arquivo permanece aberto para ser fechado na main
+ * Deixa o ponteiro do arquivo de índice no final
+ */
+void store_pops_index (popsFile* file, AVL tree) {
+    fclose(file->index.file);
+    open_index_file(&file->index, "wb");
+
+    file->index.head.status = '0';
+    store_index_header(&file->index);
+
+    if (!store_pops_index_tree(tree->root, &file->index)) // Na prática essa função é só uma interface que faz a impressão de corretude no header
+        abort_avl_creation(tree);
+
+    file->index.head.status = '1';
+    store_index_header(&file->index);
+    fseek(file->index.file, 0, SEEK_END);
 }
 

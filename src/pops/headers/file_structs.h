@@ -46,9 +46,9 @@ typedef struct {
 
 // Ajuda na manipulação do arquivo de índice
 typedef struct {
-	char name[40];
-	FILE* file;
-	indexHeader head;
+    char name[40];
+    FILE* file;
+    indexHeader head;
 } indexFile;
 
 // Ajuda na manipulação do arquivo de dados

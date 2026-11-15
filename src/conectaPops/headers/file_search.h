@@ -13,6 +13,7 @@ typedef enum { // Define ação a ser realizada durante uma busca
     DELETE = 1,
     PRINT = 2,
     UPDATE = 3,
+    INSERTION = 4,
 } Action;
 
 #endif // ACTION_DEFINED
