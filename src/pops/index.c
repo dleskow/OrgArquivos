@@ -16,7 +16,8 @@ void open_pops_index_file (popsIndex* file, char mode[]) {
 		printf("Falha no processamento do arquivo.\n");
 		exit(0);
 	}
-	// Se você vai só escrever ele (acessando pela primeira vez), então não precisa ler o header
+
+	// Se você vai só escrever nele, então não precisa ler o header
 	if (strstr(mode, "w"))
 		return;
 
@@ -78,11 +79,11 @@ void create_pops_index (popsFile* file) {
  * Função: load_pops_index
  * Visão geral: Cria o índice na RAM a partir do arquivo de índice
  * Entradas: (popsFile*) com o arquivo e índice que será utilizado
+ * !! -> Requisitos: popsFile já aberto, para saber quantos registros esperar
  * Saída: --
  * Escreve em disco: --
  * Posição do cursor no arquivo requerida antes do uso: -- (abre o arquivo)
  * Posição do cursor no arquivo após uso: -- (fecha o arquivo)
- * Requerimentos: popsFile já aberto, para saber quantos registros esperar
  */
 void load_pops_index (popsFile* file) {
 	// Abre o arquivo
@@ -191,7 +192,7 @@ void store_pops_index_header (popsIndex* file) {
 /*
  * Função: close_pops_index
  * Visão geral: Fecha o índice na RAM a partir do arquivo de registros .bin
- * Entradas: (popsFile*) com os arquivo
+ * Entradas: (popsFile*) com os arquivos
  * Saída: --
  * Escreve em disco: --
  * Posição do cursor no arquivo requerida antes do uso: --
@@ -201,18 +202,47 @@ void close_pops_index (popsIndex* file) {
 	freeAVL(file->index);
 }
 
-long long int search_pops_index (popsFile* file, int idPoPs) {
-	return 0;
+/*
+ * Função: search_pops_index
+ * Visão geral: Faz uma busca no índice
+ * Entradas: (AVL) com o índice
+ * Saída: offset do registro pedido. Retorna -1 se não encontrado
+ * Escreve em disco: --
+ * Posição do cursor no arquivo requerida antes do uso: --
+ * Posição do cursor no arquivo após uso: --
+ */
+long long int search_pops_index (AVL tree, popsReg* reg) {
+	data data_found = consultAVL(tree, reg->idPoPs);
+	return data_found.byteOffset;
 }
 
-void insert_pops_index (popsFile* file) {
+/*
+ * Função: insert_pops_index
+ * Visão geral: Faz uma busca no índice
+ * Entradas: (AVL) com o índice e o (popsReg*) do registro sendo inserido
+ * Saída: --
+ * Escreve em disco: --
+ * Posição do cursor no arquivo requerida antes do uso: --
+ * Posição do cursor no arquivo após uso: --
+ */
+void insert_pops_index (AVL tree, popsReg* reg, long long int offset) {
+	// Cria e adiciona o índice à AVL
+	popsIndexReg neuIndex = {reg->idPoPs, offset};
+	if (add2AVL(tree, &tree->root, neuIndex) == AVL_SUCCESS)
+		tree->avlSize++;
 	return;
 }
 
-void remove_pops_index (popsFile* file) {
-	return;
-}
-
-void update_pops_index (popsFile* file) {
-	return;
+/*
+ * Função: remove_pops_index
+ * Visão geral: Remove um registro do índice
+ * Entradas: (AVL) com o índice e (int) com a chave de busca
+ * Saída: offset do registro pedido. Retorna -1 se não encontrado
+ * Escreve em disco: --
+ * Posição do cursor no arquivo requerida antes do uso: --
+ * Posição do cursor no arquivo após uso: --
+ */
+void remove_pops_index (AVL tree, popsReg* reg) {
+	if (removeAVLLeaf(&tree->root, reg->idPoPs) == AVL_SUCCESS)
+		tree->avlSize--;
 }

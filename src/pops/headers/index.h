@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-// TODO: ajeitar comentários e implementar funções de verdade
+// TODO: ajeitar comentários
 void open_pops_index_file (popsIndex* file, char mode[]);                   // Abre o arquivo, verifica existência e integridade
 
 // Mexem no disco
@@ -18,8 +18,7 @@ void read_pops_index_header (popsIndex* file);
 void store_pops_index_header (popsIndex* file);
 void close_pops_index (popsIndex* file);
 
-long long int search_pops_index (popsFile* file, int idPoPs);                  // Lê o cabeçalho do arquivo e guarda na RAM (struct.header)
+long long int search_pops_index (AVL tree, popsReg* reg);
 
-void insert_pops_index (popsFile* file);                              // Lê o cabeçalho do arquivo e guarda na RAM (struct.header)
-void remove_pops_index (popsFile* file);                              // Lê o cabeçalho do arquivo e guarda na RAM (struct.header)
-void update_pops_index (popsFile* file);                              // Lê o cabeçalho do arquivo e guarda na RAM (struct.header)
+void insert_pops_index (AVL tree, popsReg* reg, long long int offset);
+void remove_pops_index (AVL tree, popsReg* reg);

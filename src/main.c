@@ -99,7 +99,7 @@ int main(int argc, char* argv[]) {
 			fclose(pops_file.file);
 			close_pops_index(&pops_file.index);
 			break;
-		// Apaga todos que seguem o filtro utilizado
+		// Deleta todos que seguem o filtro utilizado
 		case 12:
 			// Lê variáveis e abre arquivos
 			scanf("%s%s", pops_file.name, pops_file.index.name);
@@ -166,8 +166,10 @@ int main(int argc, char* argv[]) {
 			for (int i = 0; i < searches; i++) {
 				pops_filter = empty_pops_reg;
 				read_pops_fields(&pops_filter);
+
 				pops_update = empty_pops_reg;
 				read_pops_fields(&pops_update);
+
 				pops_search_by_field(&pops_file, &pops_filter, &pops_update, UPDATE);
 			}
 

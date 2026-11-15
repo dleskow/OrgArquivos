@@ -131,7 +131,7 @@ void store_pops_header (popsFile* file) {
 }
 
 /*
- * Função: pops_reg_to_disk
+ * Função: insert_pops_reg
  * Visão geral: Grava um novo registro no disco -> acha a posição e chama pops_reg_to_disk(). Além disso, atualiza o índice de acordo.
  * Entradas: (popsFile*) do arquivo de destino e (popsReg*) do registro novo
  * Saída: --
@@ -171,8 +171,7 @@ void insert_pops_reg (popsFile* file, popsReg* neu) { // neu = new (alemão), ma
 	pops_reg_to_disk(file, neu);
 
 	// Adiciona ao índice
-	// TODO: adicionar linha abaixo
-//	insert_pops_index(file, neu->idPoPs, offset);
+	insert_pops_index(file->index.index, neu, offset);
 }
 
 /*
@@ -206,8 +205,10 @@ void pops_reg_to_disk (popsFile* file, popsReg* neu) { // neu = new (alemão), m
 	total += len;
 	fwrite(&neu->nomePais,          sizeof(char),        len, file->file);
 	fwrite(&separator,              sizeof(char),          1, file->file);
+// DEBUG: printf("Reg size: %d; %s:%d, %s:%d; %lld\n", neu->tamanhoRegistro, neu->nomePoPs, total-len-MIN_POPS_REG_SIZE, neu->nomePais, len, neu->encadeamentoLista);
 
 	// Pula lixo, e posiciona o cursor no fim do registro, quando necessário (inserção em espaços maiores)
+	// TODO: fazer escrever com lixo
 	fseek(file->file, neu->tamanhoRegistro - total, SEEK_CUR);
 }
 

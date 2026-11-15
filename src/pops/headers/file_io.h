@@ -19,3 +19,6 @@ void update_pops_reg (popsReg* reg, popsReg* update);
 void remove_pops_reg (popsFile* file, long long int offset);                      // Remove registro e atualiza a pilha
 void read_pops_reg (popsReg* reg);                                   // Lê registro (lida com NULO)
 void print_pops_reg (popsReg* reg);                                  // Printa registro (lida com NULO)
+
+// Apenas declaração, mas pertence ao index.h --> tentaiva de include dele não é legal...
+void insert_pops_index (AVL tree, popsReg* reg, long long int offset);
