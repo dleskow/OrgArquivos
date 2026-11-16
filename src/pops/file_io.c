@@ -158,6 +158,7 @@ void insert_pops_reg (popsFile* file, popsReg* neu) { // neu = new (alemão), ma
 	if (size >= neu->tamanhoRegistro) {
 		neu->tamanhoRegistro = size;
 		file->head.topoLista = encadeamento;
+		file->head.nroRegRem--;
 		fseek(file->file, -sizeof(char) -sizeof(int) -sizeof(long long int), SEEK_CUR);
 	// Else insere no fim do arquivo (se lista vazia ou topo da lista muito pequeno)
 	} else {
