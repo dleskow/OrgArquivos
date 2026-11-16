@@ -24,9 +24,14 @@ void pops_search_by_field (popsFile* file, popsReg* filter, popsReg* update, Act
 			any_register = true;
 			// Obs.: nunca retorna registro removido, pois estes não são indexados: não precisa verificar o retorno da leitura
 			not_removed = pops_reg_from_disk(file, &current, COMPLETE);
-			if (action != PRINT) // Se não é PRINT, precisa voltar ao início do registro
-				fseek(file->file, -current.tamanhoRegistro, SEEK_CUR);
-			pops_action_on_reg(file, &current, update, action, offset);
+
+			// Verifica outros campos do filtro
+			if (pops_filter_by_field(&current, filter)) {
+				// Faz ação
+				if (action != PRINT) // Se não é PRINT, precisa voltar ao início do registro
+					fseek(file->file, -current.tamanhoRegistro, SEEK_CUR);
+				pops_action_on_reg(file, &current, update, action, offset);
+			}
 		}
 
 	// Se campo não está indexado, percorre o arquivo inteiro
