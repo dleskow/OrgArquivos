@@ -150,8 +150,6 @@ void insert_pops_reg (popsFile* file, popsReg* neu) { // neu = new (alemão), ma
 		fseek(file->file, offset +sizeof(char), SEEK_SET);
 		fread(&size, sizeof(int), 1, file->file);
 		fread(&encadeamento, sizeof(long long int), 1, file->file);
-// DEBUG: printf("Lista: %lld (%d), encadeamento = %lld\n", offset, size, encadeamento);
-// DEBUG: printf("Min: %d\n", neu->tamanhoRegistro);
 	}
 
 	// Se couber no topo da lista, insere e arruma encadeamento
@@ -206,7 +204,6 @@ void pops_reg_to_disk (popsFile* file, popsReg* neu) { // neu = new (alemão), m
 	total += len;
 	fwrite(&neu->nomePais,          sizeof(char),        len, file->file);
 	fwrite(&separator,              sizeof(char),          1, file->file);
-// DEBUG: printf("Reg size: %d; %s:%d, %s:%d; %lld\n", neu->tamanhoRegistro, neu->nomePoPs, total-len-MIN_POPS_REG_SIZE, neu->nomePais, len, neu->encadeamentoLista);
 
 	// Pula lixo, e posiciona o cursor no fim do registro, quando necessário (inserção em espaços maiores)
 	// TODO: fazer escrever com lixo
@@ -256,7 +253,6 @@ void update_pops_reg (popsReg* reg, popsReg* update) {
  * Posição do cursor no arquivo após uso: fim do registro em questão
  */
 void remove_pops_reg (popsFile* file, long long int offset) {
-// DEBUG: printf("Start: %d\n", (int)ftell(file->file));
 	// removido
 	char status_rem = '1';
 	fwrite(&status_rem, sizeof(char), 1, file->file);
@@ -264,9 +260,6 @@ void remove_pops_reg (popsFile* file, long long int offset) {
 	// tamanhoRegistro
 	int reg_size;
 	fread(&reg_size, sizeof(int), 1, file->file);
-// DEBUG: printf("Size: %d\n", reg_size);
-// DEBUG: printf("Now: %d\n", (int)ftell(file->file));
-// DEBUG: printf("This: %lld (%d)\n", offset, reg_size);
 
 	// Busca posição na lista de remoção
 	// Para tal, passeia pelo arquivo, descobre posição, aí usa offset para voltar aonde estava e acrescentar à lista, sem precisar de ftell
@@ -281,14 +274,12 @@ void remove_pops_reg (popsFile* file, long long int offset) {
 		do {
 			fseek(file->file, encadeamento +sizeof(char), SEEK_SET);
 			fread(&lista_size, sizeof(int), 1, file->file);
-// DEBUG: printf("Lista: %lld (%d)\n", encadeamento, lista_size);
 			if (lista_size <= reg_size) // Acrescenta antes
 				break;
 			prev_encadeamento = encadeamento;
 			fread(&encadeamento, sizeof(long long int), 1, file->file);
 		} while (encadeamento != -1 && lista_size > reg_size);
 
-// DEBUG: printf("prev_lista: %lld\nprox_lista: %lld\n", prev_encadeamento, encadeamento);
 		// Ajusta prox do anterior na lista
 		if (!prev_encadeamento) // Então prev é no header
 			file->head.topoLista = offset;
@@ -300,11 +291,9 @@ void remove_pops_reg (popsFile* file, long long int offset) {
 			fwrite(&offset, sizeof(long long int), 1, file->file);
 		}
 
-// DEBUG: printf("Before: %d\n", (int)ftell(file->file));
 		// Volta para onde estava
 		fseek(file->file, offset +sizeof(char) +sizeof(int), SEEK_SET);
 	}
-// DEBUG: printf("Now: %d\n", (int)ftell(file->file));
 	
 	// Encadeia o próximo na lista
 	// encadeamentoLista
@@ -316,7 +305,6 @@ void remove_pops_reg (popsFile* file, long long int offset) {
 	if (!buf[0])
 		memset(buf, '$', GARBAGE_LEN);
 	fwrite(buf, sizeof(char), reg_size -sizeof(char) -sizeof(int) -sizeof(long long int), file->file);
-// DEBUG: printf("End: %d\n", (int)ftell(file->file));
 
 	// Atualiza header (RAM)
 	file->head.nroRegRem++;

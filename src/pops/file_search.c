@@ -14,8 +14,6 @@ void pops_search_by_field (popsFile* file, popsReg* filter, popsReg* update, Act
 			fseek(file->file, offset, SEEK_SET);
 			any_register = true;
 			// Obs.: nunca retorna registro removido, pois estes não são indexados: não precisa verificar o retorno da leitura
-// DEBUG: printf("Here!\n");
-// DEBUG: printf("Now: %d (pos=%d)\n", (int)ftell(file->file), offset);
 			not_removed = pops_reg_from_disk(file, &current, COMPLETE);
 			if (action != PRINT) // Se não é PRINT, precisa voltar ao início do registro
 				fseek(file->file, -current.tamanhoRegistro, SEEK_CUR);
@@ -27,8 +25,6 @@ void pops_search_by_field (popsFile* file, popsReg* filter, popsReg* update, Act
 
 		// Percorre o arquivo
 		for (long long int pos = POPS_HEADER_SIZE; pos < file->head.proxByteOffset; pos += current.tamanhoRegistro) {
-// DEBUG: printf("Searching...\n");
-// DEBUG: printf("Now: %d (pos=%d)\n", (int)ftell(file->file), pos);
 			// Pula o registro se removido
 			bool not_removed = pops_reg_from_disk(file, &current, COMPLETE);
 			if (!not_removed) // aka if (removed)
@@ -79,7 +75,6 @@ void pops_action_on_reg (popsFile* file, popsReg* current, popsReg* update, Acti
 		remove_pops_index(file->index.index, current);
 		break;
 	case PRINT:
-// DEBUG: printf("Now: %d (pos=%d)\n", (int)ftell(file->file), offset);
 		print_pops_reg(current);
 		break;
 	case UPDATE: {
@@ -87,14 +82,9 @@ void pops_action_on_reg (popsFile* file, popsReg* current, popsReg* update, Acti
 		if (update->idPoPs != NO_FILTER_POPS_INT)
 			remove_pops_index(file->index.index, current);
 		update_pops_reg(current, update);
-// DEBUG: printf("MERGED:\n");
-// DEBUG: printf("\t");
-// DEBUG: print_pops_reg(current);
 		// Se precisar de mais espaço, remove e reinsere
 		if (update->tamanhoRegistro > current->tamanhoRegistro) {
 			int old_size = current->tamanhoRegistro;
-// DEBUG: printf("Had to delete and reinsert... (%d -> %d)\n", current->tamanhoRegistro, update->tamanhoRegistro);
-// DEBUG: printf("Now: %d (pos=%d)\n", (int)ftell(file->file), offset);
 			remove_pops_reg(file, offset);
 			// Se já removeu, não tentar de novo
 			if (update->idPoPs == NO_FILTER_POPS_INT)
@@ -103,7 +93,6 @@ void pops_action_on_reg (popsFile* file, popsReg* current, popsReg* update, Acti
 			// Guarda posição da busca
 			current->tamanhoRegistro = update->tamanhoRegistro;
 			insert_pops_reg(file, current); // Já atualiza também o índice
-// DEBUG: printf("Now: %d (pos=%d)\n", (int)ftell(file->file), offset);
 
 			// Retorna fim do registro antigo
 			fseek(file->file, offset +old_size, SEEK_SET); 

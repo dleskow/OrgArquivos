@@ -55,7 +55,6 @@ void create_pops_index (popsFile* file) {
 	popsIndexReg entry; // Índice de entrada correspondente
 	AVL* tree = &file->index.index; // Por clareza, um alias
 	for (long long int pos = POPS_HEADER_SIZE; pos < file->head.proxByteOffset; pos += current.tamanhoRegistro) {
-// DEBUG: printf("Now: %d (pos=%d)\n", (int)ftell(file->file), pos);
 
 		// Pula o registro se removido
 		bool not_removed = pops_reg_from_disk(file, &current, INDEX);
