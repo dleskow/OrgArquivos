@@ -1,6 +1,13 @@
 #ifndef POPS_AVL_STRUCTURE_HEADERS
 #define POPS_AVL_STRUCTURE_HEADERS
 
+/*
+ * Implementação padrão de uma AVL
+ * Apenas utilizada em alto nível no trabalho
+ * Por conta disso, não está documentada em 
+ * detalhes como o restante do trabalho
+ */
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

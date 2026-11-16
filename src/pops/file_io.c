@@ -20,6 +20,7 @@ void create_pops_file (FILE* in, popsFile* file) {
 	char* pos;
 	popsReg read = {'0', 0, -1, -1, '$', '\0', '\0'}; // Standard values
 	fgets(line, sizeof(line), in); // Pula o header do .csv
+
 	while (fgets(line, sizeof(line), in)) {
 		read.tamanhoRegistro = MIN_POPS_REG_SIZE;
 		line_ptr = line;
@@ -114,7 +115,7 @@ void read_pops_header (popsFile* file) {
 
 /*
  * Função: store_pops_header
- * Visão geral: Escreve cabeçalho para o disco
+ * Visão geral: Escreve cabeçalho no disco
  * Entradas: (popsFile*) do arquivo
  * Saída: --
  * Escreve em disco: 1 cabeçalho
@@ -139,7 +140,6 @@ void store_pops_header (popsFile* file) {
  * Posição do cursor no arquivo requerida antes do uso: --
  * Posição do cursor no arquivo após uso: fim do registro inserido
  */
-// 
 void insert_pops_reg (popsFile* file, popsReg* neu) { // neu = new (alemão), mas sem keyword reservada
 	long long int offset = file->head.topoLista;
 	int size = 0;
@@ -205,12 +205,56 @@ void pops_reg_to_disk (popsFile* file, popsReg* neu) { // neu = new (alemão), m
 	fwrite(&neu->nomePais,          sizeof(char),        len, file->file);
 	fwrite(&separator,              sizeof(char),          1, file->file);
 
-	// Pula lixo, e posiciona o cursor no fim do registro, quando necessário (inserção em espaços maiores)
-	// TODO: fazer escrever com lixo
+	// Sobrescreve o resto do registro com lixo, quando necessário (inserção/update em espaços maiores)
 	static char buf[GARBAGE_LEN];
 	if (!buf[0])
 		memset(buf, '$', GARBAGE_LEN);
 	fwrite(&buf, sizeof(char), neu->tamanhoRegistro -total, file->file);
+}
+
+/*
+ * Função: pops_reg_from_disk
+ * Visão geral: Lê registro do disco para a RAM
+ * Entradas: (popsFile*) do arquivo, (popsReg*) do registro de destino
+ * Saída: (bool) -> false se registro removido
+ * Escreve em disco: --
+ * Posição do cursor no arquivo requerida antes do uso: início do registro de origem
+ * Posição do cursor no arquivo após uso: fim do registro lido
+ */
+bool pops_reg_from_disk (popsFile* file, popsReg* read, readMode mode) {
+	// Se removido, pula o registro e retorna falso
+	fread(&read->removido,        sizeof(char), 1, file->file);
+	fread(&read->tamanhoRegistro, sizeof(int),  1, file->file);
+	if (read->removido == '1') {
+		fseek(file->file, read->tamanhoRegistro-sizeof(char)-sizeof(int), SEEK_CUR);
+		return false;
+	}
+
+	// Senão, lê o registro inteiro
+	// Pula encadeamentoPilha
+	fseek(file->file, sizeof(long long int), SEEK_CUR); 
+
+	// Lê campos 
+	// Campos de tamanho fixo
+	fread(&read->idPoPs,    sizeof(int) , 1, file->file);
+	if (mode == INDEX) { // Se for apenas para indexar, não precisa ler o resto
+		fseek(file->file, read->tamanhoRegistro -2*sizeof(int) -sizeof(char) -sizeof(long long int), SEEK_CUR);
+		return true;
+	}
+	fread(&read->siglaPais, sizeof(char), 2, file->file);
+
+	// Campos de tamanho variável
+	char buffer[2 * MAX_CAMPOS_VARIAVEIS];
+	char* buffer_ptr = buffer;
+	char* string;
+	fread(&buffer, read->tamanhoRegistro -2*sizeof(int) -3*sizeof(char) -sizeof(long long int), 1, file->file);
+
+	// Lida com os separadores das strings
+	string = strsep(&buffer_ptr, "|");
+	strcpy(read->nomePoPs, string); // Sem perigo de BOF, porque restringimos as strings MAX_CAMPOS_VARIAVEIS já na entrada
+		string = strsep(&buffer_ptr, "|");
+	strcpy(read->nomePais, string);
+	return true;
 }
 
 /*
@@ -311,6 +355,15 @@ void remove_pops_reg (popsFile* file, long long int offset) {
 	file->head.nroPoPs--;
 }
 
+/*
+ * Função: read_pops_reg
+ * Visão geral: Lê registro de stdin (lida com NULO)
+ * Entradas: (popsReg*) do registro novo
+ * Saída: --
+ * Escreve em disco: --
+ * Posição do cursor no arquivo requerida antes do uso: --
+ * Posição do cursor no arquivo após uso: --
+ */
 void read_pops_reg (popsReg* reg) {
 	*reg = (popsReg){'0', 0, -1, -1, '$', '\0', '\0'};
 	char value[10];
@@ -331,6 +384,15 @@ void read_pops_reg (popsReg* reg) {
 	reg->tamanhoRegistro = MIN_POPS_REG_SIZE + strlen(reg->nomePoPs) + strlen(reg->nomePais);
 }
 
+/*
+ * Função: print_pops_reg
+ * Visão geral: Printa registro em stdout (lida com NULO)
+ * Entradas: (popsReg*) do registro a ser printado
+ * Saída: --
+ * Escreve em disco: --
+ * Posição do cursor no arquivo requerida antes do uso: --
+ * Posição do cursor no arquivo após uso: --
+ */
 void print_pops_reg (popsReg* reg) {
 	// idPoPs
 	if (reg->idPoPs == -1)
@@ -357,6 +419,15 @@ void print_pops_reg (popsReg* reg) {
 		printf("%c%c\n", reg->siglaPais[0], reg->siglaPais[1]);
 }
 
+/*
+ * Função: print_pops_header
+ * Visão geral: (Apenas para debug) Printa header do cabeçalho do (popsFile)
+ * Entradas: (popsFile*) do arquivo em questão
+ * Saída: --
+ * Escreve em disco: --
+ * Posição do cursor no arquivo requerida antes do uso: --
+ * Posição do cursor no arquivo após uso: --
+ */
 void print_pops_header (popsFile* file) {
 	printf(
 		"status:          \"%c\"\n"

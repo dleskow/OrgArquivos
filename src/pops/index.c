@@ -134,7 +134,7 @@ void save_pops_index (popsIndex* file) {
 	// Percorre a AVL In-Order e verifica que deu tudo certo
 	if (!save_pops_index_tree(file->index->root, file)) {
 		printf("Something weird happened with your tree...\n");
-		close_pops_index(file); // Dá free antes de abortar
+		free_pops_index(file); // Dá free antes de abortar
 		exit(0);
 	}
 
@@ -145,7 +145,7 @@ void save_pops_index (popsIndex* file) {
 }
 
 /*
- * Função: store_pops_index_tree
+ * Função: save_pops_index_tree
  * Visão geral: Percorre a AVL In-Order recursivamente e salva registro a registro no disco
  * Entradas: (BLeaf*) da raiz da subárvore atual e (popsIndex*) com o índice completo
  * Saída: --
@@ -174,29 +174,45 @@ bool save_pops_index_tree (const BLeaf* root, popsIndex* file) {
 	return true; // Se nada falhou, tudo certo
 }
 
-// Lê o cabeçalho do arquivo de índice
-void read_pops_index_header (popsIndex* file) {
-	fseek(file->file, 0, SEEK_SET);
-	fread(&file->head.status,sizeof(char), 1, file->file);
-}
-
-// Grava o cabeçalho do arquivo de índice
-void store_pops_index_header (popsIndex* file) {
-	fseek(file->file, 0, SEEK_SET);
-	fwrite(&file->head.status, sizeof(char), 1, file->file);
-}
-
 /*
- * Função: close_pops_index
- * Visão geral: Fecha o índice na RAM a partir do arquivo de registros .bin
+ * Função: free_pops_index
+ * Visão geral: Fecha o índice na RAM
  * Entradas: (popsFile*) com os arquivos
  * Saída: --
  * Escreve em disco: --
  * Posição do cursor no arquivo requerida antes do uso: --
  * Posição do cursor no arquivo após uso: --
  */
-void close_pops_index (popsIndex* file) {
+void free_pops_index (popsIndex* file) {
 	freeAVL(file->index);
+}
+
+/*
+ * Função: read_pops_index_header
+ * Visão geral: Lê o cabeçalho do arquivo de índice
+ * Entradas: (popsIndex*) do índice em questão
+ * Saída: --
+ * Escreve em disco: --
+ * Posição do cursor no arquivo requerida antes do uso: --
+ * Posição do cursor no arquivo após uso: fim do cabeçalho
+ */
+void read_pops_index_header (popsIndex* file) {
+	fseek(file->file, 0, SEEK_SET);
+	fread(&file->head.status,sizeof(char), 1, file->file);
+}
+
+/*
+ * Função: store_pops_index_header
+ * Visão geral: Grava o cabeçalho do arquivo de índice
+ * Entradas: (popsIndex*) do índice em questão
+ * Saída: --
+ * Escreve em disco: 1 cabeçalho de índice
+ * Posição do cursor no arquivo requerida antes do uso: --
+ * Posição do cursor no arquivo após uso: fim do cabeçalho
+ */
+void store_pops_index_header (popsIndex* file) {
+	fseek(file->file, 0, SEEK_SET);
+	fwrite(&file->head.status, sizeof(char), 1, file->file);
 }
 
 /*
@@ -215,7 +231,7 @@ long long int search_pops_index (AVL tree, popsReg* reg) {
 
 /*
  * Função: insert_pops_index
- * Visão geral: Faz uma busca no índice
+ * Visão geral: Faz uma inserção no índice
  * Entradas: (AVL) com o índice e o (popsReg*) do registro sendo inserido
  * Saída: --
  * Escreve em disco: --

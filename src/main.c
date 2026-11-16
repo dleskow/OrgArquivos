@@ -31,7 +31,7 @@ int main(int argc, char* argv[]) {
 	while (scanf("%d", &funct) == 1) {
 		switch (funct) {
 		/* ========== PoPs ========== */
-		// TODO: Revisar em detalhes as chamadas aqui na main: status bem gerenciado, arquivos abertos nos modos certos, arquivos fechados etc
+
 		// .csv --> .bin
 		case 8:
 			// Abre arquivos
@@ -44,7 +44,7 @@ int main(int argc, char* argv[]) {
 			open_pops_file(&pops_file, "wb");
 
 			// Cria .bin
-			create_pops_file(input, &pops_file);
+			create_pops_file(input, &pops_file); // Já salva o status = '1'
 
 			// Fecha arquivos
 			fclose(input);
@@ -53,6 +53,7 @@ int main(int argc, char* argv[]) {
 			// Mostra Checksum
 			BinarioNaTela(pops_file.name);
 			break;
+
 		// Cria índice a partir do .bin
 		case 9:
 			// Lê nomes dos arquivos
@@ -61,11 +62,12 @@ int main(int argc, char* argv[]) {
 			// Cria índice e o salva
 			create_pops_index(&pops_file);
 			save_pops_index(&pops_file.index);
-			close_pops_index(&pops_file.index);
+			free_pops_index(&pops_file.index);
 
 			// Mostra Checksum
 			BinarioNaTela(pops_file.index.name);
 			break;
+
 		// Printa tudo do .bin
 		case 10:
 			// Lê nome e abre arquivo
@@ -79,6 +81,7 @@ int main(int argc, char* argv[]) {
 			// Fecha arquivo
 			fclose(pops_file.file);
 			break;
+
 		// Printa todos que seguem o filtro utilizado
 		case 11:
 			// Lê variáveis e abre arquivos
@@ -97,8 +100,9 @@ int main(int argc, char* argv[]) {
 
 			// Fecha arquivo e índice
 			fclose(pops_file.file);
-			close_pops_index(&pops_file.index);
+			free_pops_index(&pops_file.index);
 			break;
+
 		// Deleta todos que seguem o filtro utilizado
 		case 12:
 			// Lê variáveis e abre arquivos
@@ -121,12 +125,13 @@ int main(int argc, char* argv[]) {
 
 			// Salva e fecha índice
 			save_pops_index(&pops_file.index);
-			close_pops_index(&pops_file.index);
+			free_pops_index(&pops_file.index);
 
 			// Mostra checksum
 			BinarioNaTela(pops_file.name);
 			BinarioNaTela(pops_file.index.name);
 			break;
+
 		// Acrescenta registros
 		case 13:
 			// Lê variáveis e abre arquivos
@@ -148,12 +153,13 @@ int main(int argc, char* argv[]) {
 
 			// Salva e fecha índice
 			save_pops_index(&pops_file.index);
-			close_pops_index(&pops_file.index);
+			free_pops_index(&pops_file.index);
 
 			// Mostra checksum
 			BinarioNaTela(pops_file.name);
 			BinarioNaTela(pops_file.index.name);
 			break;
+
 		// Atualiza registros de acordo com um filtro
 		case 14:
 			// Lê variáveis e abre arquivos
@@ -180,12 +186,13 @@ int main(int argc, char* argv[]) {
 
 			// Salva e fecha índice
 			save_pops_index(&pops_file.index);
-			close_pops_index(&pops_file.index);
+			free_pops_index(&pops_file.index);
 
 			// Mostra checksum
 			BinarioNaTela(pops_file.name);
 			BinarioNaTela(pops_file.index.name);
 			break;
+
 		/* ========== ConectaPoPs ========== */
 		// .csv --> .bin
 		case 1:

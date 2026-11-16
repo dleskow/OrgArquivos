@@ -1,11 +1,20 @@
 #include "headers/file_search.h"
 #include "headers/index.h"
 
-// Busca por campo
+/*
+ * Função: pops_search_by_field
+ * Visão geral: Busca registros a partir de um filtro
+ * Entradas: (popsFile*) do arquivo em questão, (popsReg*) do filtro e da atualização no registro (quando cabível) e (Action) da ação a ser realizada
+ * Saída: --
+ * Escreve em disco: --
+ * Posição do cursor no arquivo requerida antes do uso: --
+ * Posição do cursor no arquivo após uso: fim do arquivo ou, se utilizou o índice, fim do registro encontrado
+ */
 void pops_search_by_field (popsFile* file, popsReg* filter, popsReg* update, Action action) {
 	bool any_register = false; // Para poder dizer "Registro Inexistente", se for o caso
 	bool not_removed;          // Para saber se o registro não está removido
 	popsReg current = {'0', 0, -1, -1, '$', '\0', '\0'};           // Registro lido
+
 	// Caso em que o índice é útil
 	if (filter->idPoPs != NO_FILTER_POPS_INT) {
 		// Basta uma busca, pois todo idPoPs é único
@@ -19,7 +28,9 @@ void pops_search_by_field (popsFile* file, popsReg* filter, popsReg* update, Act
 				fseek(file->file, -current.tamanhoRegistro, SEEK_CUR);
 			pops_action_on_reg(file, &current, update, action, offset);
 		}
-	} else { // Se campo não indexado, percorre o arquivo inteiro
+
+	// Se campo não está indexado, percorre o arquivo inteiro
+	} else {
 		// Posiciona no início do arquivo
 		fseek(file->file, POPS_HEADER_SIZE, SEEK_SET);
 
@@ -47,6 +58,15 @@ void pops_search_by_field (popsFile* file, popsReg* filter, popsReg* update, Act
 		printf("Registro inexistente.\n");
 }
 
+/*
+ * Função: pops_filter_by_field
+ * Visão geral: Verifica se o registro está de acordo com um filtro
+ * Entradas: (popsReg*) do registro em questão e (popsReg*) do filtro utilizado
+ * Saída: (bool) -> false se o registro não está de acordo com o filtro
+ * Escreve em disco: --
+ * Posição do cursor no arquivo requerida antes do uso: --
+ * Posição do cursor no arquivo após uso: --
+ */
 bool pops_filter_by_field (popsReg* reg, popsReg* filter) {
 	// Todos: if (filtro_ativo && não_segue_o_filtro) then return false
 	// idPoPs
@@ -67,8 +87,17 @@ bool pops_filter_by_field (popsReg* reg, popsReg* filter) {
 	return true;
 }
 
+/*
+ * Função: pops_action_on_reg
+ * Visão geral: Faz uma ação sobre o registro buscado
+ * Entradas: (popsFile*) com os arquivos, (popsReg*) do registro encontrado e da atualização a ser feita (quando cabível), (Action) da ação a ser realizada e (long long int) da posição atual no arquivo
+ * Saída: (bool) -> false se o registro não está de acordo com o filtro
+ * Escreve em disco: --
+ * Posição do cursor no arquivo requerida antes do uso: início do registro encontrado
+ * Posição do cursor no arquivo após uso: fim do registro encontrado (necessário para a busca sequencial)
+ */
 void pops_action_on_reg (popsFile* file, popsReg* current, popsReg* update, Action action, long long int offset) {
-	// Não precisa verificar se o índice está aberto, já é uma condição da entrada (que sempre fornece o índice)
+	// Não precisa verificar se o índice está aberto, pois já é uma condição da entrada (que sempre fornece o índice)
 	switch (action) {
 	case DELETE:
 		remove_pops_reg(file, offset);
@@ -78,15 +107,17 @@ void pops_action_on_reg (popsFile* file, popsReg* current, popsReg* update, Acti
 		print_pops_reg(current);
 		break;
 	case UPDATE: {
-		// Se for mudar o índice, já remove
+		// Se for mudar o índice, já remove o registro dele
 		if (update->idPoPs != NO_FILTER_POPS_INT)
 			remove_pops_index(file->index.index, current);
 		update_pops_reg(current, update);
+
 		// Se precisar de mais espaço, remove e reinsere
 		if (update->tamanhoRegistro > current->tamanhoRegistro) {
 			int old_size = current->tamanhoRegistro;
 			remove_pops_reg(file, offset);
-			// Se já removeu, não tentar de novo
+
+			// Se já removeu, não remover de novo
 			if (update->idPoPs == NO_FILTER_POPS_INT)
 				remove_pops_index(file->index.index, current);
 
@@ -98,6 +129,7 @@ void pops_action_on_reg (popsFile* file, popsReg* current, popsReg* update, Acti
 			fseek(file->file, offset +old_size, SEEK_SET); 
 			// Volta para não afetar a busca
 			current->tamanhoRegistro = old_size;
+
 		// Senão, só atualiza
 		} else {
 			pops_reg_to_disk(file, current);
@@ -112,51 +144,6 @@ void pops_action_on_reg (popsFile* file, popsReg* current, popsReg* update, Acti
 		exit(0);
 		break;
 	}
-}
-
-/*
- * Função: pops_reg_from_disk
- * Visão geral: Lê registro do disco para a RAM
- * Entradas: (popsFile*) do arquivo, (popsReg*) do registro de destino
- * Saída: (bool) -> false se registro removido
- * Escreve em disco: --
- * Posição do cursor no arquivo requerida antes do uso: início do registro de origem
- * Posição do cursor no arquivo após uso: fim do registro lido
- */
-bool pops_reg_from_disk (popsFile* file, popsReg* read, readMode mode) {
-	// Se removido, pula o registro e retorna falso
-	fread(&read->removido,        sizeof(char), 1, file->file);
-	fread(&read->tamanhoRegistro, sizeof(int),  1, file->file);
-	if (read->removido == '1') {
-		fseek(file->file, read->tamanhoRegistro-sizeof(char)-sizeof(int), SEEK_CUR);
-		return false;
-	}
-
-	// Senão, lê o registro inteiro
-	// Pula encadeamentoPilha
-	fseek(file->file, sizeof(long long int), SEEK_CUR); 
-
-	// Lê campos 
-	// Campos de tamanho fixo
-	fread(&read->idPoPs,    sizeof(int) , 1, file->file);
-	if (mode == INDEX) { // Se for apenas para indexar, não precisa ler o resto
-		fseek(file->file, read->tamanhoRegistro -2*sizeof(int) -sizeof(char) -sizeof(long long int), SEEK_CUR);
-		return true;
-	}
-	fread(&read->siglaPais, sizeof(char), 2, file->file);
-
-	// Campos de tamanho variável
-	char buffer[2 * MAX_CAMPOS_VARIAVEIS];
-	char* buffer_ptr = buffer;
-	char* string;
-	fread(&buffer, read->tamanhoRegistro -2*sizeof(int) -3*sizeof(char) -sizeof(long long int), 1, file->file);
-
-	// Lida com os separadores das strings
-	string = strsep(&buffer_ptr, "|");
-	strcpy(read->nomePoPs, string); // Sem perigo de BOF, porque restringimos as strings MAX_CAMPOS_VARIAVEIS já na entrada
-	string = strsep(&buffer_ptr, "|");
-	strcpy(read->nomePais, string);
-	return true;
 }
 
 /*

@@ -4,7 +4,7 @@
 #ifndef POPS_FILE_STRUCT_HEADERS
 #define POPS_FILE_STRUCT_HEADERS
 
-/*---------- PoPs ----------*/
+/*========== PoPs ==========*/
 
 #define NO_FILTER_POPS_INT -2
 #define NO_FILTER_POPS_CHAR '*'
@@ -21,7 +21,7 @@ typedef struct {
 } popsHeader;
 
 #define STR_SEPARATOR '|'
-#define MIN_POPS_REG_SIZE 21  // Campos fixos + 2*STR_SEPARATOR
+#define MIN_POPS_REG_SIZE 21 // Campos fixos + 2*STR_SEPARATOR
 typedef struct {
 	char removido;                       // Removido
 	int tamanhoRegistro;                 // Tamanho do registro
@@ -32,17 +32,17 @@ typedef struct {
 	char nomePais[MAX_CAMPOS_VARIAVEIS]; // Nome do país
 } popsReg;
 
-/*---------- Índice ----------*/
+/*========== Índice ==========*/
 
 // 1 byte
 #define INDEX_HEADER_SIZE 1
 typedef struct {
-	char status;                  // Se está intacto
+	char status;              // Se está intacto
 } popsIndexHeader;
 
 typedef struct {
 	int idPoPs;               // Chave de busca, o idPoPs do registro
-	long long int byteOffset; // Byte exato em relação ao princípio do arquivo onde ele começa
+	long long int byteOffset; // Byte offset do início do registro em relação ao início do arquivo
 } popsIndexReg;
 
 /*---------- Auxiliares ----------*/
@@ -50,17 +50,16 @@ typedef struct {
 // Ajuda na manipulação do índice
 typedef struct avl_head* AVL;
 typedef struct {
-	popsIndexHeader head;
-	AVL index;             // O índice de fato, guardado como uma AVL
-	FILE* file;
 	char name[40];
+	FILE* file;
+	popsIndexHeader head;
+	AVL index;            // O índice de fato, guardado como uma AVL
 } popsIndex;
 
 // Ajuda na manipulação do arquivo
 typedef struct {
 	char name[40];
 	FILE* file;
-	popsIndex index_name[40];
 	popsHeader head;
 	popsIndex index;
 } popsFile;
