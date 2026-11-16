@@ -185,8 +185,6 @@ void read_pops_index_header (popsIndex* file) {
 void store_pops_index_header (popsIndex* file) {
 	fseek(file->file, 0, SEEK_SET);
 	fwrite(&file->head.status, sizeof(char), 1, file->file);
-	// TODO: precisa?
-	fflush(file->file); // Garante que o fwrite grave o buffer naquele instante
 }
 
 /*

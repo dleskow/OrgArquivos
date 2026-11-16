@@ -209,7 +209,10 @@ void pops_reg_to_disk (popsFile* file, popsReg* neu) { // neu = new (alemão), m
 
 	// Pula lixo, e posiciona o cursor no fim do registro, quando necessário (inserção em espaços maiores)
 	// TODO: fazer escrever com lixo
-	fseek(file->file, neu->tamanhoRegistro - total, SEEK_CUR);
+	static char buf[GARBAGE_LEN];
+	if (!buf[0])
+		memset(buf, '$', GARBAGE_LEN);
+	fwrite(&buf, sizeof(char), neu->tamanhoRegistro -total, file->file);
 }
 
 /*

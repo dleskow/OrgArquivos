@@ -3,13 +3,6 @@
 
 // Busca por campo
 void pops_search_by_field (popsFile* file, popsReg* filter, popsReg* update, Action action) {
-	// TODO: Verificar corretude do status a todo momento: fazer isso na main, por causa das que usam loops
-	/*
-	if (action == DELETE || action == UPDATE) {
-		file->head.status = '0';
-		store_pops_header(file);
-	}
-	*/
 	bool any_register = false; // Para poder dizer "Registro Inexistente", se for o caso
 	bool not_removed;          // Para saber se o registro não está removido
 	popsReg current = {'0', 0, -1, -1, '$', '\0', '\0'};           // Registro lido
@@ -55,7 +48,7 @@ void pops_search_by_field (popsFile* file, popsReg* filter, popsReg* update, Act
 
 	// Encerra busca
 	if (action == PRINT && !any_register)
-		printf("Registro inexistente\n");
+		printf("Registro inexistente.\n");
 }
 
 bool pops_filter_by_field (popsReg* reg, popsReg* filter) {
