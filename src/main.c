@@ -11,6 +11,7 @@
 #include "pops/headers/file_io.h"
 #include "pops/headers/file_search.h"
 #include "pops/headers/index.h"
+#include "analisaPops/headers/analysis.h"
 #include "fornecidas.h"
 
 int main(int argc, char* argv[]) {
@@ -18,6 +19,7 @@ int main(int argc, char* argv[]) {
 	FILE* input;
 	conectaPopsFile conn_file;
 	popsFile pops_file;
+	void* analysis_file;
 	char name_input[40];
 	// Funcionalidades
 	int funct;
@@ -27,9 +29,33 @@ int main(int argc, char* argv[]) {
 	popsReg empty_pops_reg = (popsReg){'0', NO_FILTER_POPS_INT, -1, NO_FILTER_POPS_INT, .siglaPais = NO_FILTER_POPS_CHAR, .nomePoPs = NO_FILTER_POPS_CHAR, .nomePais = NO_FILTER_POPS_CHAR};
 	popsReg pops_filter, pops_update;
 	int searches, rrn;
+	fileType type;
+	analysisFields order[MAX_ANALYSIS_FIELDS];
 	// Joga para a funcionalidade pedida
 	while (scanf("%d", &funct) == 1) {
 		switch (funct) {
+		/* ========== AnalisaPoPs ========== */
+		case 15:
+			// Lê nomes de arquivos e tipo
+			scanf("%s%d", name_input, &type);
+			if (type == POPS) {
+				strcpy(pops_file.name, name_input);
+				analysis_file = &pops_file;
+			} else {
+				strcpy(conn_file.name, name_input);
+				analysis_file = &conn_file;
+			}
+			scanf("%s%d", name_input, &searches);
+
+			// Lê campos de ordenação
+			for (int i = 0; i < searches; i++)
+				order[i] = read_analysis_field();
+			order[searches] = NONE;
+
+			// Cria arquivo ordenado
+			create_ordered_file(analysis_file, type, name_input, order);
+			break;
+
 		/* ========== PoPs ========== */
 
 		// .csv --> .bin

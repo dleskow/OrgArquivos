@@ -1,0 +1,12 @@
+graph.c - TAD do grafo
+analysis.c -> funções sobre os dados
+
+
+15 - ordena um arquivo .bin para um novo .bin
+	- Para deixar funcional para os dois ao mesmo tempo, tentar padronizar as entradas das funções e definir um mero void* da função com um if else
+	- Como definir a função de comparação?
+16 - acha intersecções e printa TODOS os campos correspondentes
+17 - Monta o grafo e o printa
+18 - Conta ciclos no grafo
+19 - Fluxo máximo entre 2 PoPs
+20 - Caminho mínimo entre 2 pontos, mas 2x

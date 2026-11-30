@@ -1,5 +1,5 @@
 all:
-	gcc -o storage src/main.c src/conectaPops/*.c src/pops/*.c src/fornecidas.c
+	gcc -o storage src/main.c src/conectaPops/*.c src/pops/*.c src/analisaPops/*.c src/fornecidas.c
 run:
 	./storage
 zip:
