@@ -38,22 +38,22 @@ int main(int argc, char* argv[]) {
 		case 15:
 			// Lê nomes de arquivos e tipo
 			scanf("%s%d", name_input, &type);
-			if (type == POPS) {
-				strcpy(pops_file.name, name_input);
-				analysis_file = &pops_file;
-			} else {
-				strcpy(conn_file.name, name_input);
-				analysis_file = &conn_file;
-			}
+			type == POPS ? strcpy(pops_file.name, name_input) : strcpy(conn_file.name, name_input);
 			scanf("%s%d", name_input, &searches);
 
 			// Lê campos de ordenação
-			for (int i = 0; i < searches; i++)
-				order[i] = read_analysis_field();
+			for (int i = 0, index; i < searches; i++) {
+				scanf("%d", &index);
+				order[index-1] = read_analysis_field();
+			}
+			printf("s=%d\n", searches);
 			order[searches] = NONE;
 
 			// Cria arquivo ordenado
-			create_ordered_file(analysis_file, type, name_input, order);
+			if (type == POPS)
+				create_ordered_pops_file(&pops_file, name_input, order);
+			else
+				create_ordered_conn_file(&conn_file, name_input, order);
 			break;
 
 		/* ========== PoPs ========== */
@@ -314,5 +314,6 @@ int main(int argc, char* argv[]) {
 			break;
 		}
 	}
+	printf("funct=%d\n", funct);
 	return 0;
 }

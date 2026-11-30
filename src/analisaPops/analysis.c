@@ -1,17 +1,55 @@
 #include "headers/analysis.h"
 
+// Abre arquivos
+// Lê campos, vai alocando na heap
+// Pelo cabeçalho, cria array de tamanho fixo com o máximo já
+// Vai lendo e atribuindo; já pula os apagados, claro
+// Uma vez tudo lido, mando ordenar
+// Salva tudo no disco
+void create_ordered_pops_file (popsFile* input_file, char new_file_name[], analysisFields* order) {
+	popsFile* file = input_file;
+	open_pops_file(file, "rb"); // Posiciona cursor no fim do cabeçalho
+	popsReg** regs = (popsReg**)calloc(file->head.nroPoPs, sizeof(popsReg*));
 
-void create_ordered_file (void* input_file, fileType type, char new_file_name[], analysisFields* order) {
-	// Abre arquivos
-	// Lê campos, vai alocando na heap
-	// Pelo cabeçalho, cria array de tamanho fixo com o máximo já
-	// Vai lendo e atribuindo; já pula os apagados, claro
-	// Para o PoPs, vai lendo primeiro o tamanho do campo e alocando cada um conforme necessário apenas
-	// Uma vez tudo lido, mando ordenar
-	// Salva tudo no disco
-	if (type == POPS) { // PoPs
-	} else { // ConectaPoPs
+	// Carrega registros
+	int i = 0; // Registro atual
+	for (long long int pos = POPS_HEADER_SIZE, current_size; pos < file->head.proxByteOffset; pos += current_size) {
+		if (!regs[i])
+			regs[i] = (popsReg*)malloc(sizeof(popsReg));
+		// Pula o registro se removido
+		bool not_removed = pops_reg_from_disk(file, regs[i], COMPLETE);
+		current_size = regs[i]->tamanhoRegistro;
+		if (not_removed)
+			i++;
 	}
+	fclose(file->file);
+
+	// Ordena registros
+	sort_by_fields((void**)regs, file->head.nroPoPs, order, POPS);
+
+	// Cria novo arquivo e guarda registros
+	strcpy(file->name, new_file_name);
+	open_pops_file(file, "wb"); // Posiciona cursor no fim do cabeçalho
+	file->head.status = '0';
+	file->head.topoLista = -1;
+	file->head.proxByteOffset = POPS_HEADER_SIZE;
+	file->head.nroRegRem = 0;
+	store_pops_header(file);
+	for (int i = 0; i < file->head.nroPoPs; i++) {
+		// Diminui tamanhos desnecessariamente grandes
+		regs[i]->tamanhoRegistro = MIN_POPS_REG_SIZE + strlen(regs[i]->nomePoPs) + strlen(regs[i]->nomePais);
+		pops_reg_to_disk(file, regs[i]);
+		file->head.proxByteOffset += regs[i]->tamanhoRegistro;
+		free(regs[i]);
+	}
+	file->head.status = '1';
+	store_pops_header(file);
+	fclose(file->file);
+	free(regs);
+}
+
+void create_ordered_conn_file (conectaPopsFile* input_file, char new_file_name[], analysisFields* order) {
+	return;
 }
 
 analysisFields read_analysis_field() {
@@ -49,19 +87,19 @@ bool compare_fields (void* reg1, void* reg2, analysisFields* order, fileType typ
 				break;
 			case SIGLA_PAIS:
 				str_cmp = strncmp(a->siglaPais, b->siglaPais, 2);
-				if (str_cmp != 0 && a->siglaPais[0] == '$') return false; // Funciona porque '$' = 0x24, menor que [A-Za-z0-9]
+				if (str_cmp != 0 && (a->siglaPais[0] == '$' || b->siglaPais[0] == '$')) return str_cmp > 0; // Porque considera '$' antes
 				if (str_cmp < 0) return true;
 				if (str_cmp > 0) return false;
 				break;
 			case NOME_POPS:
 				str_cmp = strcmp(a->nomePoPs, b->nomePoPs);
-				if (str_cmp != 0 && a->nomePoPs[0] == '\0') return false;
+				if (str_cmp != 0 && (a->nomePoPs[0] == '\0' || b->nomePoPs[0] == '\0')) return str_cmp > 0; // Porque considera "" antes
 				if (str_cmp < 0) return true;
 				if (str_cmp > 0) return false;
 				break;
 			case NOME_PAIS:
 				str_cmp = strcmp(a->nomePais, b->nomePais);
-				if (str_cmp != 0 && a->nomePais[0] == '\0') return false;
+				if (str_cmp != 0 && (a->nomePais[0] == '\0' || b->nomePais[0] == '\0')) return str_cmp > 0; // Porque considera "" antes
 				if (str_cmp < 0) return true;
 				if (str_cmp > 0) return false;
 				break;
@@ -81,13 +119,13 @@ bool compare_fields (void* reg1, void* reg2, analysisFields* order, fileType typ
 				if (a->idPoPsConectado < b->idPoPsConectado) return true;
 				if (a->idPoPsConectado > b->idPoPsConectado) return false;
 				break;
-			case VELOCIDADE:
-				if (a->velocidade != b->velocidade && a->velocidade == -1) return false;
+			case VELOCIDADE: // Não precisa se preocupar com o caso nulo: -1 já vem depois
 				if (a->velocidade < b->velocidade) return true;
 				if (a->velocidade > b->velocidade) return false;
 				break;
 			case UNIDADE_MEDIDA:
-				if (a->unidadeMedida != b->unidadeMedida && a->unidadeMedida == '$') return false; // Funciona porque '$' = 0x24, menor que [A-Za-z0-9]
+				// Porque '$' vem antes
+				if (a->unidadeMedida != b->unidadeMedida && (a->unidadeMedida == '$' || b->unidadeMedida == '$')) return a->unidadeMedida > b->unidadeMedida;
 				if (a->unidadeMedida < b->unidadeMedida) return true;
 				if (a->unidadeMedida > b->unidadeMedida) return false;
 				break;

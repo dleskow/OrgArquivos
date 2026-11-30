@@ -1,10 +1,12 @@
 #include "../../conectaPops/headers/file_structs.h"
 #include "../../pops/headers/file_structs.h"
+#include "../../pops/headers/file_io.h"
 #include "file_structs.h"
 #include "string.h"
 
 analysisFields read_analysis_field();
-void create_ordered_file (void* input_file, fileType type, char new_file_name[], analysisFields* order);
+void create_ordered_pops_file (popsFile* input_file       , char new_file_name[], analysisFields* order);
+void create_ordered_conn_file (conectaPopsFile* input_file, char new_file_name[], analysisFields* order);
 void order_by_fields(void** reg1, void** reg2, analysisFields* order);
 
 bool compare_fields(void* reg1, void* reg2, analysisFields* order, fileType type);
