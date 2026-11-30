@@ -6,8 +6,7 @@
 // Vai lendo e atribuindo; já pula os apagados, claro
 // Uma vez tudo lido, mando ordenar
 // Salva tudo no disco
-void create_ordered_pops_file (popsFile* input_file, char new_file_name[], analysisFields* order) {
-	popsFile* file = input_file;
+void create_ordered_pops_file (popsFile* file, char new_file_name[], analysisFields* order) {
 	open_pops_file(file, "rb"); // Posiciona cursor no fim do cabeçalho
 	popsReg** regs = (popsReg**)calloc(file->head.nroPoPs, sizeof(popsReg*));
 

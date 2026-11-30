@@ -314,6 +314,5 @@ int main(int argc, char* argv[]) {
 			break;
 		}
 	}
-	printf("funct=%d\n", funct);
 	return 0;
 }
