@@ -1,5 +1,15 @@
 #include "headers/analysis.h"
 
+/*
+ * Função: create_ordered_pops_file
+ * Visão geral: Cria arquivo Pops ordenado a partir de arquivo Pops normal
+ * Entradas: (popsFile*) do arquivo de entrada, (char[]) com o nome do arquivo de saída e (analysisFields*) com os critérios de ordenação
+ * Saída: --
+ * Escreve em disco: 2x o header, N registros
+ * Posição do cursor no arquivo requerida antes do uso: -- (abre os arquivos)
+ * Posição do cursor no arquivo após uso: -- (fecha os arquivos)
+ * Observações: o arquivo inteiro tem que caber na RAM
+ */
 void create_ordered_pops_file (popsFile* file, char new_file_name[], analysisFields* order) {
 	open_pops_file(file, "rb"); // Posiciona cursor no fim do cabeçalho
 	popsReg** regs = (popsReg**)calloc(file->head.nroPoPs, sizeof(popsReg*));
@@ -33,6 +43,9 @@ void create_ordered_pops_file (popsFile* file, char new_file_name[], analysisFie
 	for (int i = 0; i < file->head.nroPoPs; i++) {
 		// Diminui tamanhos desnecessariamente grandes
 		regs[i]->tamanhoRegistro = MIN_POPS_REG_SIZE + strlen(regs[i]->nomePoPs) + strlen(regs[i]->nomePais);
+		// Garante corretude das variáveis não inicializadas
+		regs[i]->removido = '0';
+		regs[i]->encadeamentoLista = -1;
 		pops_reg_to_disk(file, regs[i]);
 		file->head.proxByteOffset += regs[i]->tamanhoRegistro;
 		free(regs[i]);
@@ -45,12 +58,16 @@ void create_ordered_pops_file (popsFile* file, char new_file_name[], analysisFie
 	free(regs);
 }
 
-// Abre arquivos
-// Lê campos, vai alocando na heap
-// Pelo cabeçalho, cria array de tamanho fixo com o máximo já
-// Vai lendo e atribuindo; já pula os apagados, claro
-// Uma vez tudo lido, mando ordenar
-// Salva tudo no disco
+/*
+ * Função: create_ordered_conn_file
+ * Visão geral: Cria arquivo conectaPops ordenado a partir de arquivo conectaPops normal
+ * Entradas: (conectaPopsFile*) do arquivo de entrada, (char[]) com o nome do arquivo de saída e (analysisFields*) com os critérios de ordenação
+ * Saída: --
+ * Escreve em disco: 2x o header, N registros
+ * Posição do cursor no arquivo requerida antes do uso: -- (abre os arquivos)
+ * Posição do cursor no arquivo após uso: -- (fecha os arquivos)
+ * Observações: o arquivo inteiro tem que caber na RAM
+ */
 void create_ordered_conn_file (conectaPopsFile* file, char new_file_name[], analysisFields* order) {
 	open_conn_file(file, "rb"); // Posiciona cursor no fim do cabeçalho
 	// assertion...
@@ -86,6 +103,9 @@ void create_ordered_conn_file (conectaPopsFile* file, char new_file_name[], anal
 
 	// Salva todos os registros
 	for (int i = 0; i < file->head.nroPares; i++) {
+		// Garante corretude das variáveis não inicializadas
+		regs[i]->removido = '0';
+		regs[i]->encadeamentoPilha = -1;
 		conn_reg_to_disk(file, regs[i]);
 		free(regs[i]);
 	}
@@ -97,6 +117,15 @@ void create_ordered_conn_file (conectaPopsFile* file, char new_file_name[], anal
 	free(regs);
 }
 
+/*
+ * Função: read_analysis_field
+ * Visão geral: Lê o campo selecionado pelo stdin
+ * Entradas: --
+ * Saída: (analysisField) correspondente ao campo lido
+ * Escreve em disco: --
+ * Posição do cursor no arquivo requerida antes do uso: --
+ * Posição do cursor no arquivo após uso: --
+ */
 analysisFields read_analysis_field() {
 	char field[40];
 	scanf("%40s", field);
@@ -118,8 +147,16 @@ analysisFields read_analysis_field() {
 	return NONE;
 }
 
-// <
-bool compare_fields (void* reg1, void* reg2, analysisFields* order, fileType type) {
+/*
+ * Função: compare_fields
+ * Visão geral: Compara dois registros de forma semelhante a "<", mas considerando todos os campos fornecidos
+ * Entradas: (void*) dos registros a serem comparados, (fileType) do tipo de arquivo, necessário para saber o tipo dos registros, e (analysisFileds*) dos campos a serem comparados
+ * Saída: (bool) --> true se reg1 < reg2
+ * Escreve em disco: --
+ * Posição do cursor no arquivo requerida antes do uso: --
+ * Posição do cursor no arquivo após uso: --
+ */
+bool compare_fields (void* reg1, void* reg2, fileType type, analysisFields* order) {
 	int str_cmp;
 	if (type == POPS) {
 		popsReg* a = reg1;
@@ -182,10 +219,25 @@ bool compare_fields (void* reg1, void* reg2, analysisFields* order, fileType typ
 	}
 }
 
+/*
+ * Função: sort_by_fields
+ * Visão geral: Ordena um arquivo na RAM utilizando o método de ordenação escolhido e a ordem fornecida
+ * Entradas: (void**) dos registros a serem comparados, (int) com a quantidade de registros, (analysisFileds*) dos campos a serem comparados e (fileType) do tipo de arquivo
+ * Saída: --
+ * Escreve em disco: --
+ * Posição do cursor no arquivo requerida antes do uso: --
+ * Posição do cursor no arquivo após uso: --
+ */
 void sort_by_fields (void** registers, int n_registers, analysisFields* order, fileType type) {
 	quick_sort(registers, 0, n_registers - 1, order, type);
 }
 
+/*
+ * Função: quick_sort
+ * Visão geral: Ordena um array de ponteiros na RAM utilizando o Quick Sort
+ * Entradas: (void**) do array, (int) com os índices inicial e final, (analysisFileds*) dos campos a serem comparados e (fileType) do tipo de arquivo
+ * Saída: --
+ */
 void quick_sort (void** array, int begin, int end, analysisFields* order, fileType type) {
 	if (begin < end) {
 		int p = quick_sort_partition(array, begin, end, order, type);
@@ -194,8 +246,14 @@ void quick_sort (void** array, int begin, int end, analysisFields* order, fileTy
 	}
 }
 
+/*
+ * Função: quick_sort_partition
+ * Visão geral: Particiona o array utlizando o pivô escolhido (meio) e segundo a função de ordenação compare_fields()
+ * Entradas: (void**) do array, (int) com os índices inicial e final, (analysisFileds*) dos campos a serem comparados e (fileType) do tipo de arquivo
+ * Saída: (int) da posição do pivô
+ */
 int quick_sort_partition (void** array, int begin, int end, analysisFields* order, fileType type) {
-	// Define pivot = meio
+	// Define pivô = meio
 	int mid = begin + (end - begin) / 2;
 	void* pivot =  array[mid]; 
 	array[mid] = array[begin];
@@ -207,9 +265,9 @@ int quick_sort_partition (void** array, int begin, int end, analysisFields* orde
     // Uma vez acha, os troca e procura os pŕoximos até que esteja separado em:
     // Menores que pivô | pivô | maiores que pivô
 	while (left <= right) {
-        while (left <= end && compare_fields(array[left], pivot, order, type))
+        while (left <= end && compare_fields(array[left], pivot, type, order))
 			left++;
-        while (right > begin && compare_fields(pivot, array[right], order, type))
+        while (right > begin && compare_fields(pivot, array[right], type, order))
 			right--;
         if (left <= right) {
 			void* swap = array[left];
@@ -217,6 +275,7 @@ int quick_sort_partition (void** array, int begin, int end, analysisFields* orde
 			array[right--] = swap;
         }
     }
+
     // Reordena últimos valores e retorna posição do pivô
 	array[begin] = array[right];
 	array[right] = pivot;

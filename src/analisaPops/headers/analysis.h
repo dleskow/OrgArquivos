@@ -5,15 +5,16 @@
 #include "file_structs.h"
 #include "string.h"
 
-analysisFields read_analysis_field();
-void create_ordered_pops_file (popsFile* file       , char new_file_name[], analysisFields* order);
-void create_ordered_conn_file (conectaPopsFile* file, char new_file_name[], analysisFields* order);
+analysisFields read_analysis_field(); // Lê campos utilizados para a ordenação
+void create_ordered_pops_file (popsFile* file       , char new_file_name[], analysisFields* order); // Cria arquivo Pops ordenado a partir de arquivo Pops normal
+void create_ordered_conn_file (conectaPopsFile* file, char new_file_name[], analysisFields* order); // Cria arquivo conectaPops ordenado a partir de arquivo conectaPops normal
 
 // Sort functions
-bool compare_fields (void* reg1, void* reg2, analysisFields* order, fileType type);
-void sort_by_fields (void** registers, int n_registers, analysisFields* order, fileType type);
-void quick_sort (void** array, int begin, int end, analysisFields* order, fileType type);
-int quick_sort_partition (void** array, int begin, int end, analysisFields* order, fileType type);
+bool compare_fields (void* reg1, void* reg2, fileType type, analysisFields* order);                // Compara dois registros de forma semelhante a "<", mas considerando todos os campos fornecidos
+void sort_by_fields (void** registers, int n_registers, analysisFields* order, fileType type);     // Ordena um arquivo na RAM utilizando o método de ordenação escolhido e a ordem fornecida
+void quick_sort (void** array, int begin, int end, analysisFields* order, fileType type);          // Ordena um array de ponteiros na RAM utilizando o Quick Sort
+int quick_sort_partition (void** array, int begin, int end, analysisFields* order, fileType type); // Particiona o array utlizando o pivô escolhido (meio) e segundo a função de ordenação compare_fields()
+
 /*
 void relate_pops();
 void create_graph();

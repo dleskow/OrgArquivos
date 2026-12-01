@@ -35,6 +35,7 @@ int main(int argc, char* argv[]) {
 	while (scanf("%d", &funct) == 1) {
 		switch (funct) {
 		/* ========== AnalisaPoPs ========== */
+		// Cria arquivos .bin ordenados a partir de .bin normais
 		case 15:
 			// Lê nomes de arquivos e tipo
 			scanf("%s%d", name_input, &type);
@@ -53,6 +54,9 @@ int main(int argc, char* argv[]) {
 				create_ordered_pops_file(&pops_file, name_input, order);
 			else
 				create_ordered_conn_file(&conn_file, name_input, order);
+
+			// Mostra Checksum
+			BinarioNaTela(name_input);
 			break;
 
 		/* ========== PoPs ========== */
