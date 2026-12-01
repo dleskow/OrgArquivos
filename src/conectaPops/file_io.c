@@ -227,8 +227,8 @@ void insert_conn_reg (conectaPopsFile* file, conectaPopsReg* neu) { // neu = new
 
 	// Escreve em disco
 	conn_reg_to_disk(file, neu);
-	// TODO: usar nroPares...
-	// file->head.nroPares++;
+	// TODO: usar nroPares?
+	file->head.nroPares++;
 }
 
 /*
@@ -255,8 +255,8 @@ void remove_conn_reg(conectaPopsFile* file, int rrn) {
 	// Atualiza header
 	file->head.topoPilha = rrn;
 	file->head.nroRegRem++;
-	// TODO: usar nroPares...
-	// file->head.nroPares--;
+	// TODO: usar nroPares?
+	file->head.nroPares--;
 }
 
 /*
