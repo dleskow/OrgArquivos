@@ -1,11 +1,5 @@
 #include "headers/analysis.h"
 
-// Abre arquivos
-// Lê campos, vai alocando na heap
-// Pelo cabeçalho, cria array de tamanho fixo com o máximo já
-// Vai lendo e atribuindo; já pula os apagados, claro
-// Uma vez tudo lido, mando ordenar
-// Salva tudo no disco
 void create_ordered_pops_file (popsFile* file, char new_file_name[], analysisFields* order) {
 	open_pops_file(file, "rb"); // Posiciona cursor no fim do cabeçalho
 	popsReg** regs = (popsReg**)calloc(file->head.nroPoPs, sizeof(popsReg*));
@@ -26,7 +20,7 @@ void create_ordered_pops_file (popsFile* file, char new_file_name[], analysisFie
 	// Ordena registros
 	sort_by_fields((void**)regs, file->head.nroPoPs, order, POPS);
 
-	// Cria novo arquivo e guarda registros
+	// Cria novo arquivo e salva header
 	strcpy(file->name, new_file_name);
 	open_pops_file(file, "wb"); // Posiciona cursor no fim do cabeçalho
 	file->head.status = '0';
@@ -34,6 +28,8 @@ void create_ordered_pops_file (popsFile* file, char new_file_name[], analysisFie
 	file->head.proxByteOffset = POPS_HEADER_SIZE;
 	file->head.nroRegRem = 0;
 	store_pops_header(file);
+
+	// Salva todos os registros
 	for (int i = 0; i < file->head.nroPoPs; i++) {
 		// Diminui tamanhos desnecessariamente grandes
 		regs[i]->tamanhoRegistro = MIN_POPS_REG_SIZE + strlen(regs[i]->nomePoPs) + strlen(regs[i]->nomePais);
@@ -41,23 +37,74 @@ void create_ordered_pops_file (popsFile* file, char new_file_name[], analysisFie
 		file->head.proxByteOffset += regs[i]->tamanhoRegistro;
 		free(regs[i]);
 	}
+
+	// Salva arquivo e o fecha
 	file->head.status = '1';
 	store_pops_header(file);
 	fclose(file->file);
 	free(regs);
 }
 
-void create_ordered_conn_file (conectaPopsFile* input_file, char new_file_name[], analysisFields* order) {
-	return;
+// Abre arquivos
+// Lê campos, vai alocando na heap
+// Pelo cabeçalho, cria array de tamanho fixo com o máximo já
+// Vai lendo e atribuindo; já pula os apagados, claro
+// Uma vez tudo lido, mando ordenar
+// Salva tudo no disco
+void create_ordered_conn_file (conectaPopsFile* file, char new_file_name[], analysisFields* order) {
+	open_conn_file(file, "rb"); // Posiciona cursor no fim do cabeçalho
+	// assertion...
+	if (file->head.nroPares != (file->head.proxRRN - file->head.nroRegRem)) {
+		printf("I was told header was correct...\n");
+		exit(0);
+	}
+	conectaPopsReg** regs = (conectaPopsReg**)calloc(file->head.nroPares, sizeof(conectaPopsReg*));
+
+	// Carrega registros
+	int i = 0; // Registro atual
+	for (int rrn = 0; rrn < file->head.proxRRN; rrn++) {
+		if (!regs[i])
+			regs[i] = (conectaPopsReg*)malloc(sizeof(conectaPopsReg));
+		// Pula o registro se removido
+		bool not_removed = conn_reg_from_disk(file, regs[i]);
+		if (not_removed)
+			i++;
+	}
+	fclose(file->file);
+
+	// Ordena registros
+	sort_by_fields((void**)regs, file->head.nroPares, order, CONN);
+
+	// Cria novo arquivo e salva header
+	strcpy(file->name, new_file_name);
+	open_conn_file(file, "wb"); // Posiciona cursor no fim do cabeçalho
+	file->head.status = '0';
+	file->head.topoPilha = -1;
+	file->head.proxRRN = file->head.nroPares;
+	file->head.nroRegRem = 0;
+	store_conn_header(file);
+
+	// Salva todos os registros
+	for (int i = 0; i < file->head.nroPares; i++) {
+		conn_reg_to_disk(file, regs[i]);
+		free(regs[i]);
+	}
+
+	// Salva arquivo e o fecha
+	file->head.status = '1';
+	store_conn_header(file);
+	fclose(file->file);
+	free(regs);
 }
 
 analysisFields read_analysis_field() {
 	char field[40];
 	scanf("%40s", field);
-	if (strstr(field, "idPoPs"))
-		return ID_POPS;
+	// Tomar cuidado, pois este realmente possui idPoPs como substring...
 	if (strstr(field, "idPoPsConectado"))
 		return ID_POPS_CONECTADO;
+	if (strstr(field, "idPoPs"))
+		return ID_POPS;
 	if (strstr(field, "velocidade"))
 		return VELOCIDADE;
 	if (strstr(field, "unidadeMedida"))
@@ -118,7 +165,9 @@ bool compare_fields (void* reg1, void* reg2, analysisFields* order, fileType typ
 				if (a->idPoPsConectado < b->idPoPsConectado) return true;
 				if (a->idPoPsConectado > b->idPoPsConectado) return false;
 				break;
-			case VELOCIDADE: // Não precisa se preocupar com o caso nulo: -1 já vem depois
+			case VELOCIDADE:
+				// Porque -1 vem antes
+				if (a->velocidade != b->velocidade && (a->velocidade == -1 || b->velocidade == -1)) return a->velocidade > b->velocidade;
 				if (a->velocidade < b->velocidade) return true;
 				if (a->velocidade > b->velocidade) return false;
 				break;

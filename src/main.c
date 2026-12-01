@@ -46,8 +46,7 @@ int main(int argc, char* argv[]) {
 				scanf("%d", &index);
 				order[index-1] = read_analysis_field();
 			}
-			printf("s=%d\n", searches);
-			order[searches] = NONE;
+			order[searches] = NONE; // Encerra array
 
 			// Cria arquivo ordenado
 			if (type == POPS)
