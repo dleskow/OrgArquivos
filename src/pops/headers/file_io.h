@@ -33,7 +33,7 @@ bool pops_reg_from_disk (popsFile* file, popsReg* read, readMode mode); // Lê r
 void update_pops_reg (popsReg* reg, popsReg* update);                   // Atualiza um registro (RAM)
 void remove_pops_reg (popsFile* file, long long int offset);            // Remove registro e atualiza a lista
 void read_pops_reg (popsReg* reg);                                      // Lê registro de stdin (lida com NULO)
-void print_pops_reg (popsReg* reg);                                     // Printa registro em stdout (lida com NULO)
+void print_pops_reg (popsReg* reg, popsPrintMode mode);             // Printa registro em stdout (lida com NULO)
 
 // Apenas declaração, mas pertence ao index.h --> tentaiva de include dele não é legal...
 void insert_pops_index (AVL tree, popsReg* reg, long long int offset);

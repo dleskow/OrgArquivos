@@ -387,15 +387,18 @@ void read_pops_reg (popsReg* reg) {
 /*
  * Função: print_pops_reg
  * Visão geral: Printa registro em stdout (lida com NULO)
- * Entradas: (popsReg*) do registro a ser printado
+ * Entradas: (popsReg*) do registro a ser printado e (popsPrintMode) do modo de print
  * Saída: --
  * Escreve em disco: --
  * Posição do cursor no arquivo requerida antes do uso: --
  * Posição do cursor no arquivo após uso: --
  */
-void print_pops_reg (popsReg* reg) {
+void print_pops_reg (popsReg* reg, popsPrintMode mode) {
+	// Muda o fim da linha no caso do Merge
+	char end = mode == POPS_MERGE ? ' ' : '\n';
+
 	// idPoPs
-	if (reg->idPoPs == -1)
+	if (reg->idPoPs == -1) // Nunca ocorre
 		printf("NULO ");
 	else
 		printf("%d ", reg->idPoPs);
@@ -414,9 +417,9 @@ void print_pops_reg (popsReg* reg) {
 
 	// siglaPais
 	if (reg->siglaPais[0] == '$')
-		printf("NULO\n");
+		printf("NULO%c", end);
 	else
-		printf("%c%c\n", reg->siglaPais[0], reg->siglaPais[1]);
+		printf("%c%c%c", reg->siglaPais[0], reg->siglaPais[1], end);
 }
 
 /*

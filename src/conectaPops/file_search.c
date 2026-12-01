@@ -34,7 +34,7 @@ void conn_search_by_field (conectaPopsFile* file, conectaPopsReg* filter, conect
 			remove_conn_reg(file, i);
 			break;
 		case PRINT:
-			print_conn_reg(&current);
+			print_conn_reg(&current, CONN_NORMAL);
 			break;
 		case UPDATE:
 			update_conn_reg(file, update);
@@ -141,7 +141,7 @@ void conn_search_by_RRN (conectaPopsFile* file, int rrn, Action action) {
 		printf("Registro inexistente.\n");
 	else switch (action) {
 		case PRINT:
-			print_conn_reg(&current);
+			print_conn_reg(&current, CONN_NORMAL);
 			break;
 		defaul:
 			printf("Congrats, dear programmer\nYou did something wrong\n");

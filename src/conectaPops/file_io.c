@@ -288,33 +288,48 @@ void read_conn_reg (conectaPopsReg* reg) {
 /*
  * Função: print_conn_reg
  * Visão geral: Printa registro em stdout (lida com NULO)
- * Entradas: (conectaPopsReg*) do registro a ser printado
+ * Entradas: (conectaPopsReg*) do registro a ser printado e (conectaPrintMode) do modo de print
  * Saída: --
  * Escreve em disco: --
  * Posição do cursor no arquivo requerida antes do uso: --
  * Posição do cursor no arquivo após uso: --
  */
-void print_conn_reg (conectaPopsReg* reg) {
+void print_conn_reg (conectaPopsReg* reg, conectaPrintMode mode) {
+	// Muda o fim da linha no caso do Merge
+	char end = mode == CONN_MERGE ? ' ' : '\n';
+
 	// id
-	if (reg->idPoPs == -1)
-		printf("NULO ");
-	else
-		printf("%d ", reg->idPoPs);
+	if (mode == CONN_NORMAL) {
+		if (reg->idPoPs == -1) // Nunca ocorre
+			printf("NULO ");
+		else
+			printf("%d ", reg->idPoPs);
+	}
+
 	// idPoPsConectado
-	if (reg->idPoPsConectado == -1)
+	if (reg->idPoPsConectado == -1) // Nunca ocorre
 		printf("NULO ");
 	else
 		printf("%d ", reg->idPoPsConectado);
+
 	// velocidade
 	if (reg->velocidade == -1)
 		printf("NULO ");
 	else
 		printf("%d ", reg->velocidade);
+
 	// unidadeMedida
-	if (reg->unidadeMedida == '$')
-		printf("NULO\n");
-	else
-		printf("\"%c\"\n", reg->unidadeMedida);
+	if (mode == CONN_MERGE) {
+		if (reg->unidadeMedida == '$')
+			printf("NULO%c", end);
+		else
+			printf("%c%c", reg->unidadeMedida, end);
+	} else {
+		if (reg->unidadeMedida == '$')
+			printf("NULO%c", end);
+		else
+			printf("\"%c\"%c", reg->unidadeMedida, end);
+	}
 }
 
 /*

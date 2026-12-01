@@ -64,4 +64,10 @@ typedef struct {
 	popsIndex index;
 } popsFile;
 
+// Modo como printa o registro
+typedef enum {
+	POPS_NORMAL = 1,
+	POPS_MERGE = 2,
+} popsPrintMode;
+
 #endif

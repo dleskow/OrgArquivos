@@ -17,4 +17,4 @@ void update_conn_reg (conectaPopsFile* file, conectaPopsReg* reg);          // A
 void insert_conn_reg (conectaPopsFile* file, conectaPopsReg* neu);          // Grava um novo registro no disco -> pega a posição na pilha e chama conn_reg_to_disk()
 void remove_conn_reg (conectaPopsFile* file, int rrn);                      // Remove um registro e acrescenta seu espaço à pilha de removidos
 void read_conn_reg (conectaPopsReg* reg);                                   // Lê registro de stdin (lida com NULO)
-void print_conn_reg (conectaPopsReg* reg);                                  // Printa registro em stdout (lida com NULO)
+void print_conn_reg (conectaPopsReg* reg, conectaPrintMode option);       // Printa registro em stdout (lida com NULO)

@@ -30,7 +30,7 @@ int main(int argc, char* argv[]) {
 	popsReg pops_filter, pops_update;
 	int searches, rrn;
 	fileType type;
-	analysisFields order[MAX_ANALYSIS_FIELDS];
+	analysisFields fields[MAX_ANALYSIS_FIELDS];
 	// Joga para a funcionalidade pedida
 	while (scanf("%d", &funct) == 1) {
 		switch (funct) {
@@ -45,18 +45,38 @@ int main(int argc, char* argv[]) {
 			// Lê campos de ordenação
 			for (int i = 0, index; i < searches; i++) {
 				scanf("%d", &index);
-				order[index-1] = read_analysis_field();
+				fields[index-1] = read_analysis_field();
 			}
-			order[searches] = NONE; // Encerra array
+			fields[searches] = NONE; // Encerra array
 
 			// Cria arquivo ordenado
 			if (type == POPS)
-				create_ordered_pops_file(&pops_file, name_input, order);
+				create_ordered_pops_file(&pops_file, name_input, fields);
 			else
-				create_ordered_conn_file(&conn_file, name_input, order);
+				create_ordered_conn_file(&conn_file, name_input, fields);
 
 			// Mostra Checksum
 			BinarioNaTela(name_input);
+			break;
+
+		// Printa a junção dos arquivos PoPs e ConectaPoPs: para cada PoPs, printa todas suas conexões
+		case 16:
+			// Lê nomes de arquivos e tipo
+			scanf("%s", pops_file.name);
+			fields[0] = read_analysis_field();
+			scanf("%s", conn_file.name);
+			fields[1] = read_analysis_field();
+
+			// Abre arquivos
+			open_pops_file(&pops_file, "rb");
+			open_conn_file(&conn_file, "rb");
+
+			// Printa a junção dos arquivos
+			merge_files(&pops_file, fields[0], &conn_file, fields[1]);
+
+			// Fecha os arquivos
+			fclose(pops_file.file);
+			fclose(conn_file.file);
 			break;
 
 		/* ========== PoPs ========== */

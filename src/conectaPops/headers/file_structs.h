@@ -35,4 +35,10 @@ typedef struct {
 	conectaPopsHeader head;
 } conectaPopsFile;
 
+// Modo como printa o registro
+typedef enum {
+	CONN_NORMAL = 1,
+	CONN_MERGE = 2,
+} conectaPrintMode;
+
 #endif

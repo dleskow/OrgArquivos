@@ -109,7 +109,7 @@ void pops_action_on_reg (popsFile* file, popsReg* current, popsReg* update, Acti
 		remove_pops_index(file->index.index, current);
 		break;
 	case PRINT:
-		print_pops_reg(current);
+		print_pops_reg(current, POPS_NORMAL);
 		break;
 	case UPDATE: {
 		// Se for mudar o índice, já remove o registro dele
