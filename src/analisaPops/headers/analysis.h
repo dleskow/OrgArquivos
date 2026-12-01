@@ -5,7 +5,7 @@
 #include "file_structs.h"
 #include "string.h"
 
-analysisFields read_analysis_field(); // Lê campos utilizados para a ordenação
+analysisFields read_analysis_field(); // Lê o campo selecionado pelo stdin
 void create_ordered_pops_file (popsFile* file       , char new_file_name[], analysisFields* order); // Cria arquivo Pops ordenado a partir de arquivo Pops normal
 void create_ordered_conn_file (conectaPopsFile* file, char new_file_name[], analysisFields* order); // Cria arquivo conectaPops ordenado a partir de arquivo conectaPops normal
 
