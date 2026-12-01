@@ -36,7 +36,7 @@ void pops_search_by_field (popsFile* file, popsReg* filter, popsReg* update, Act
 
 	// Se campo não está indexado, percorre o arquivo inteiro
 	} else {
-		// Posiciona no início do arquivo
+		// Posiciona no fim do header
 		fseek(file->file, POPS_HEADER_SIZE, SEEK_SET);
 
 		// Percorre o arquivo

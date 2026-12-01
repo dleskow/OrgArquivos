@@ -19,12 +19,12 @@ typedef enum {
 
 void create_pops_file (FILE* in, popsFile* file);                       // Cria arquivo pops .bin a partir de entrada .csv no formato especificado
 															            // e ordem das colunas fixa
-void open_pops_file (popsFile* file, char mode[]);                      // Abre o arquivo e puxa o cabeçalho, quando cabível.
+void open_pops_file (popsFile* file, char mode[]);                      // Abre o arquivo e puxa o header, quando cabível.
 															            // Se for alterar o arquivo, também atualiza o status
 
-void read_pops_header (popsFile* file);                                 // Lê cabeçalho do disco para a RAM
-void store_pops_header (popsFile* file);                                // Escreve cabeçalho no disco
-void print_pops_header (popsFile* file);                                // (Apenas para debug) Printa header do cabeçalho do (popsFile)
+void read_pops_header (popsFile* file);                                 // Lê header do disco para a RAM
+void store_pops_header (popsFile* file);                                // Escreve header no disco
+void print_pops_header (popsFile* file);                                // (Apenas para debug) Printa header do header do (popsFile)
 
 void insert_pops_reg (popsFile* file, popsReg* neu);                    //  Grava um novo registro no disco -> acha a posição e chama pops_reg_to_disk().
 															            //  Além disso, atualiza o índice de acordo.

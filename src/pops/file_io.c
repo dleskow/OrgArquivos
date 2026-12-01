@@ -60,12 +60,12 @@ void create_pops_file (FILE* in, popsFile* file) {
 
 /*
  * Função: open_pops_file
- * Visão geral: Abre o arquivo e puxa o cabeçalho, quando cabível. Se for alterar o arquivo, também atualiza o status
+ * Visão geral: Abre o arquivo e puxa o header, quando cabível. Se for alterar o arquivo, também atualiza o status
  * Entradas: (popsFile*) do arquivo, (char[]) do modo de abertura do arquivo
  * Saída: --
  * Escreve em disco: Se for alterá-lo, escreve 1 byte (status)
  * Posição do cursor no arquivo requerida antes do uso: --
- * Posição do cursor no arquivo após uso: fim do cabeçalho
+ * Posição do cursor no arquivo após uso: fim do header
  */
 void open_pops_file (popsFile* file, char mode[]) {
 	// Abre arquivo pops
@@ -97,12 +97,12 @@ void open_pops_file (popsFile* file, char mode[]) {
 
 /*
  * Função: read_pops_header
- * Visão geral: Lê cabeçalho do disco para a RAM
+ * Visão geral: Lê header do disco para a RAM
  * Entradas: (popsFile*) do arquivo
  * Saída: --
  * Escreve em disco: --
  * Posição do cursor no arquivo requerida antes do uso: --
- * Posição do cursor no arquivo após uso: fim do cabeçalho
+ * Posição do cursor no arquivo após uso: fim do header
  */
 void read_pops_header (popsFile* file) {
 	fseek(file->file, 0, SEEK_SET);
@@ -115,12 +115,12 @@ void read_pops_header (popsFile* file) {
 
 /*
  * Função: store_pops_header
- * Visão geral: Escreve cabeçalho no disco
+ * Visão geral: Escreve header no disco
  * Entradas: (popsFile*) do arquivo
  * Saída: --
- * Escreve em disco: 1 cabeçalho
+ * Escreve em disco: 1 header
  * Posição do cursor no arquivo requerida antes do uso: --
- * Posição do cursor no arquivo após uso: fim do cabeçalho
+ * Posição do cursor no arquivo após uso: fim do header
  */
 void store_pops_header (popsFile* file) {
 	fseek(file->file, 0, SEEK_SET);
@@ -133,7 +133,7 @@ void store_pops_header (popsFile* file) {
 
 /*
  * Função: insert_pops_reg
- * Visão geral: Grava um novo registro no disco -> acha a posição e chama pops_reg_to_disk(). Além disso, atualiza o índice de acordo.
+ * Visão geral: Grava um novo registro no disco -> acha a posição e chama pops_reg_to_disk(). Além disso, atualiza o índice de acordo
  * Entradas: (popsFile*) do arquivo de destino e (popsReg*) do registro novo
  * Saída: --
  * Escreve em disco: 1 registro
@@ -421,7 +421,7 @@ void print_pops_reg (popsReg* reg) {
 
 /*
  * Função: print_pops_header
- * Visão geral: (Apenas para debug) Printa header do cabeçalho do (popsFile)
+ * Visão geral: (Apenas para debug) Printa header do (popsFile)
  * Entradas: (popsFile*) do arquivo em questão
  * Saída: --
  * Escreve em disco: --

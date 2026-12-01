@@ -7,7 +7,7 @@
  * Saída: --
  * Escreve em disco: --
  * Posição do cursor no arquivo requerida antes do uso: -- (abre o arquivo)
- * Posição do cursor no arquivo após uso: fim do cabeçalho
+ * Posição do cursor no arquivo após uso: fim do header
  */
 void open_pops_index_file (popsIndex* file, char mode[]) {
 	// Abre arquivo de index
@@ -40,7 +40,7 @@ void open_pops_index_file (popsIndex* file, char mode[]) {
  */
 void create_pops_index (popsFile* file) {
 	// Abre arquivo com os registros
-	open_pops_file(file, "rb"); // Posiciona cursor no fim do cabeçalho
+	open_pops_file(file, "rb"); // Posiciona cursor no fim do header
 
 	// Cria o índice
 	// Inicializa árvore
@@ -127,7 +127,7 @@ void load_pops_index (popsFile* file) {
 void save_pops_index (popsIndex* file) {
 	open_pops_index_file(file, "wb");
 
-	// Inicializa o arquivo e grava o cabeçalho como inconsistente
+	// Inicializa o arquivo e grava o header como inconsistente
 	file->head.status = '0';
 	store_pops_index_header(file);
 
@@ -189,12 +189,12 @@ void free_pops_index (popsIndex* file) {
 
 /*
  * Função: read_pops_index_header
- * Visão geral: Lê o cabeçalho do arquivo de índice
+ * Visão geral: Lê o header do arquivo de índice
  * Entradas: (popsIndex*) do índice em questão
  * Saída: --
  * Escreve em disco: --
  * Posição do cursor no arquivo requerida antes do uso: --
- * Posição do cursor no arquivo após uso: fim do cabeçalho
+ * Posição do cursor no arquivo após uso: fim do header
  */
 void read_pops_index_header (popsIndex* file) {
 	fseek(file->file, 0, SEEK_SET);
@@ -203,12 +203,12 @@ void read_pops_index_header (popsIndex* file) {
 
 /*
  * Função: store_pops_index_header
- * Visão geral: Grava o cabeçalho do arquivo de índice
+ * Visão geral: Grava o header do arquivo de índice
  * Entradas: (popsIndex*) do índice em questão
  * Saída: --
- * Escreve em disco: 1 cabeçalho de índice
+ * Escreve em disco: 1 header de índice
  * Posição do cursor no arquivo requerida antes do uso: --
- * Posição do cursor no arquivo após uso: fim do cabeçalho
+ * Posição do cursor no arquivo após uso: fim do header
  */
 void store_pops_index_header (popsIndex* file) {
 	fseek(file->file, 0, SEEK_SET);

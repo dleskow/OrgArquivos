@@ -15,8 +15,8 @@ bool save_pops_index_tree (const BLeaf* root, popsIndex* file);        // Percor
 void free_pops_index (popsIndex* file);                                // Fecha o índice na RAM
 
 // Cabeçalho
-void read_pops_index_header (popsIndex* file);                         // Lê o cabeçalho do arquivo de índice
-void store_pops_index_header (popsIndex* file);                        // Grava o cabeçalho do arquivo de índice
+void read_pops_index_header (popsIndex* file);                         // Lê o header do arquivo de índice
+void store_pops_index_header (popsIndex* file);                        // Grava o header do arquivo de índice
 
 // Interações pontuais com o índice
 long long int search_pops_index (AVL tree, popsReg* reg);              // Faz uma busca no índice
