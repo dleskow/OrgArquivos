@@ -222,6 +222,7 @@ int main(int argc, char* argv[]) {
 		/* ========== ConectaPoPs ========== */
 		// .csv --> .bin
 		case 1:
+			// Lê variáveis e abre arquivos
 			scanf("%s%s", name_input, conn_file.name);
 			input = fopen(name_input, "r");
 			if (!input) {
@@ -229,23 +230,40 @@ int main(int argc, char* argv[]) {
 				exit(0);
 			}
 			open_conn_file(&conn_file, "wb");
+
+			// Cria .bin
 			create_conn_file(input, &conn_file);
+
+
+			// Fecha arquivos
 			fclose(input);
 			fclose(conn_file.file);
+
+			// Mostra checksum
 			BinarioNaTela(conn_file.name);
 			break;
+
 		// Printa tudo do .bin
 		case 2:
+			// Lê variáveis e abre arquivos
 			scanf("%s", conn_file.name);
 			open_conn_file(&conn_file, "rb");
+
+			// Printa todo o arquivo
 			conn_filter = empty_conn_reg;
 			conn_search_by_field(&conn_file, &conn_filter, NULL, PRINT);
+
+			// Fecha arquivo
 			fclose(conn_file.file);
 			break;
+
 		// Print por valor do campo
 		case 3:
+			// Lê variáveis e abre arquivos
 			scanf("%s", conn_file.name);
 			open_conn_file(&conn_file, "rb");
+
+			// Faz as buscas e printa os encontrados
 			scanf("%d", &searches);
 			for (int i = 0; i < searches; i++) {
 				conn_filter = empty_conn_reg;
@@ -253,62 +271,98 @@ int main(int argc, char* argv[]) {
 				conn_search_by_field(&conn_file, &conn_filter, NULL, PRINT);
 				printf("\n");
 			}
+
+			// Fecha arquivo
 			fclose(conn_file.file);
 			break;
+
 		// Printa por RRN
 		case 4:
+			// Lê variáveis e abre arquivos
 			scanf("%s", conn_file.name);
 			open_conn_file(&conn_file, "rb");
+
+			// Faz a busca e printa o registro
 			scanf("%d", &rrn);
 			conn_search_by_RRN(&conn_file, rrn, PRINT);
+
+			// Fecha arquivo
 			fclose(conn_file.file);
 			break;
+
 		// Deleção por valor do campo
 		case 5:
+			// Lê variáveis e abre arquivos
 			scanf("%s", conn_file.name);
-			open_conn_file(&conn_file, "rb+"); // Reads and writes without truncating
+			open_conn_file(&conn_file, "rb+");
+
+			// Buscas e deleções
 			scanf("%d", &searches);
-			// print_conn_header(&conn_file);
 			for (int i = 0; i < searches; i++) {
 				conn_filter = empty_conn_reg;
 				read_conn_fields(&conn_filter);
 				conn_search_by_field(&conn_file, &conn_filter, NULL, DELETE);
 			}
+
+			// Salva e fecha arquivo
+			conn_file.head.status = '1';
+			store_conn_header(&conn_file);
 			fclose(conn_file.file);
+
+			// Mostra checksum
 			BinarioNaTela(conn_file.name);
 			break;
+
 		// Inserção de novos registros
 		case 6:
+			// Lê variáveis e abre arquivos
 			scanf("%s", conn_file.name);
-			open_conn_file(&conn_file, "rb+"); // Reads and writes without truncating
-			conn_file.head.status = '0';
-			store_conn_header(&conn_file);
+			open_conn_file(&conn_file, "rb+");
+
+			// Inserções
 			scanf("%d", &searches);
 			for (int i = 0; i < searches; i++) {
 				conn_update = empty_conn_reg;
 				read_conn_reg(&conn_update);
-				store_conn_reg(&conn_file, &conn_update);
+				insert_conn_reg(&conn_file, &conn_update);
 			}
+
+			// Salva e fecha arquivo
 			conn_file.head.status = '1';
 			store_conn_header(&conn_file);
 			fclose(conn_file.file);
+
+			// Mostra checksum
 			BinarioNaTela(conn_file.name);
 			break;
-		// Update por valor do campo
+
+		// Atualiza registros de acordo com um filtro
 		case 7:
+			// Lê variáveis e abre arquivos
 			scanf("%s", conn_file.name);
 			open_conn_file(&conn_file, "rb+");
+
+			// Buscas e atualizações
 			scanf("%d", &searches);
 			for (int i = 0; i < searches; i++) {
 				conn_filter = empty_conn_reg;
 				read_conn_fields(&conn_filter);
+
 				conn_update = empty_conn_reg;
 				read_conn_fields(&conn_update);
+
 				conn_search_by_field(&conn_file, &conn_filter, &conn_update, UPDATE);
 			}
+
+			// Salva e fecha arquivo
+			conn_file.head.status = '1';
+			store_conn_header(&conn_file);
 			fclose(conn_file.file);
+
+			// Mostra checksum
 			BinarioNaTela(conn_file.name);
 			break;
+
 		default:
 			printf("Erro: funcionalidade não reconhecida\n");
 			break;

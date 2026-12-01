@@ -2,15 +2,19 @@
 #include <stdlib.h>
 #include <string.h>
 
-void create_conn_file (FILE* in, conectaPopsFile* file);                    // Cria .bin a partir de .csv
-void open_conn_file (conectaPopsFile* file, char mode[]);                   // Abre o arquivo, verifica existência e integridade
+void create_conn_file (FILE* in, conectaPopsFile* file);                    // Cria arquivo conectaPops .bin a partir de entrada .csv no formato
+																			// especificado e ordem das colunas fixa
+void open_conn_file (conectaPopsFile* file, char mode[]);                   // Abre o arquivo e puxa o header, quando cabível.
+																			// Se for alterar o arquivo, também atualiza o status
 
-void read_conn_header (conectaPopsFile* file);                              // Lê o cabeçalho do arquivo e guarda na RAM (struct.header)
-void store_conn_header (conectaPopsFile* file);                             // Passa o cabeçalho da RAM para o disco
-void print_conn_header (conectaPopsFile* file);                             // Função de Debug: printa o cabeçalho
+void read_conn_header (conectaPopsFile* file);                              // Lê header do disco para a RAM
+void store_conn_header (conectaPopsFile* file);                             // Escreve header no disco
+void print_conn_header (conectaPopsFile* file);                             // (Apenas para debug) Printa header do (conectaPopsFile)
 
-void update_conn_reg (conectaPopsFile* file, conectaPopsReg* reg, int rrn); // Atualiza registro
-void store_conn_reg (conectaPopsFile* file, conectaPopsReg* neu);           // Escreve registro no disco
-void remove_conn_reg (conectaPopsFile* file, int rrn);                      // Remove registro e atualiza a pilha
-void read_conn_reg (conectaPopsReg* reg);                                   // Lê registro (lida com NULO)
-void print_conn_reg (conectaPopsReg* reg);                                  // Printa registro (lida com NULO)
+void conn_reg_to_disk (conectaPopsFile* file, conectaPopsReg* neu);         // Escreve registro para o disco
+bool conn_reg_from_disk (conectaPopsFile* file, conectaPopsReg* read);      // Lê registro do disco para a RAM
+void update_conn_reg (conectaPopsFile* file, conectaPopsReg* reg);          // Atualiza registro no disco de acordo com as atualizações
+void insert_conn_reg (conectaPopsFile* file, conectaPopsReg* neu);          // Grava um novo registro no disco -> pega a posição na pilha e chama conn_reg_to_disk()
+void remove_conn_reg (conectaPopsFile* file, int rrn);                      // Remove um registro e acrescenta seu espaço à pilha de removidos
+void read_conn_reg (conectaPopsReg* reg);                                   // Lê registro de stdin (lida com NULO)
+void print_conn_reg (conectaPopsReg* reg);                                  // Printa registro em stdout (lida com NULO)

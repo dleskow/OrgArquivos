@@ -14,7 +14,7 @@ typedef enum {
 
 #endif
 
-void conn_search_by_field (conectaPopsFile* file, conectaPopsReg* filter, conectaPopsReg* update, Action action); // Busca por campo e realiza uma ação
-bool conn_filter_by_field (conectaPopsReg* reg, conectaPopsReg* filter);                                          // Verifica se o registro é filtrado (retorna bool)
-void read_conn_fields (conectaPopsReg* reg);                                                                      // Lê um registro
-void conn_search_by_RRN (conectaPopsFile* file, int rrn, Action action);                                          // Busca por RRN
+void conn_search_by_field (conectaPopsFile* file, conectaPopsReg* filter, conectaPopsReg* update, Action action); // 
+bool conn_filter_by_field (conectaPopsReg* reg, conectaPopsReg* filter); // Verifica se o registro está de acordo com um filtro
+void read_conn_fields (conectaPopsReg* reg);                             // Lê filtros passados pelo stdin para um (conectaPopsReg) de filtro
+void conn_search_by_RRN (conectaPopsFile* file, int rrn, Action action); // Busca registro a partir de um RRN
