@@ -30,9 +30,11 @@ int main(int argc, char* argv[]) {
 	popsReg empty_pops_reg = (popsReg){'0', NO_FILTER_POPS_INT, -1, NO_FILTER_POPS_INT, .siglaPais = NO_FILTER_POPS_CHAR, .nomePoPs = NO_FILTER_POPS_CHAR, .nomePais = NO_FILTER_POPS_CHAR};
 	popsReg pops_filter, pops_update;
 	int searches, rrn;
+	// Para as análises
 	fileType type;
 	analysisFields fields[MAX_ANALYSIS_FIELDS];
 	Graph graph;
+	int id1, id2, id3, value;
 	// Joga para a funcionalidade pedida
 	while (scanf("%d", &funct) == 1) {
 		switch (funct) {
@@ -81,7 +83,7 @@ int main(int argc, char* argv[]) {
 			fclose(conn_file.file);
 			break;
 
-		// Cria grafo a partir dos arquivos PoPs e ConectaPoPs
+		// Cria grafo a partir dos arquivos PoPs e ConectaPoPs e o printa
 		case 17:
 			// Lê nomes de arquivos e campo de junção
 			scanf("%s", pops_file.name);
@@ -96,6 +98,84 @@ int main(int argc, char* argv[]) {
 			// Cria o grafo e o printa
 			graph = create_graph(&pops_file, fields[0], &conn_file, fields[1]);
 			print_graph(&graph);
+
+			// Fecha o grafo e os arquivos
+			destroy_graph(&graph);
+			fclose(pops_file.file);
+			fclose(conn_file.file);
+			break;
+
+		// Conta ciclos no grafo criado
+		case 18:
+			// Lê nomes de arquivos e campo de junção
+			scanf("%s", pops_file.name);
+			fields[0] = read_analysis_field();
+			scanf("%s", conn_file.name);
+			fields[1] = read_analysis_field();
+
+			// Abre arquivos
+			open_pops_file(&pops_file, "rb");
+			open_conn_file(&conn_file, "rb");
+
+			// Cria o grafo e printa o número de ciclos
+			graph = create_graph(&pops_file, fields[0], &conn_file, fields[1]);
+			printf("Quantidade de ciclos: %d\n", count_cycles(&graph));
+
+			// Fecha o grafo e os arquivos
+			destroy_graph(&graph);
+			fclose(pops_file.file);
+			fclose(conn_file.file);
+			break;
+
+		// Calcula fluxo máximo entre vários pares de PoPs
+		case 19:
+			// Lê nomes de arquivos e campo de junção
+			scanf("%s", pops_file.name);
+			fields[0] = read_analysis_field();
+			scanf("%s", conn_file.name);
+			fields[1] = read_analysis_field();
+			scanf("%d", &searches);
+
+			// Abre arquivos
+			open_pops_file(&pops_file, "rb");
+			open_conn_file(&conn_file, "rb");
+
+			// Cria o grafo e printa o fluxo máximo para cada par de PoPs
+			graph = create_graph(&pops_file, fields[0], &conn_file, fields[1]);
+			for (int i = 0; i < searches; i++) {
+				scanf("%d%d%d", &id1, &id1, &id2); // Descarta o número da iteração...
+				value = get_max_flow(&graph, id1, id2);
+				printf("Fluxo máximo entre %d e %d: %d", id1, id2, value);
+				value != -1 ? printf(" Mbps\n") : printf("\n");
+			}
+
+			// Fecha o grafo e os arquivos
+			destroy_graph(&graph);
+			fclose(pops_file.file);
+			fclose(conn_file.file);
+			break;
+
+		// Calcula caminho mínimo entre 2 PoPs com uma parada obrigatória
+		case 20:
+			// Lê nomes de arquivos e campo de junção
+			scanf("%s", pops_file.name);
+			fields[0] = read_analysis_field();
+			scanf("%s", conn_file.name);
+			fields[1] = read_analysis_field();
+			scanf("%d", &searches);
+
+			// Abre arquivos
+			open_pops_file(&pops_file, "rb");
+			open_conn_file(&conn_file, "rb");
+
+			// Cria o grafo e printa o fluxo máximo para cada par de PoPs
+			graph = create_graph(&pops_file, fields[0], &conn_file, fields[1]);
+			for (int i = 0; i < searches; i++) {
+				scanf("%d%d%d", &id1, &id1, &id2, &id3); // Descarta o número da iteração...
+				value = get_min_path_with_stop(&graph, id1, id2, id3);
+				printf("Comprimento do caminho entre %d e %d parando em %d: %d", id1, id2, id3);
+				value != -1 ? printf(" Mbps\n") : printf("\n");
+			}
 
 			// Fecha o grafo e os arquivos
 			destroy_graph(&graph);

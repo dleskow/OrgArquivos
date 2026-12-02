@@ -15,11 +15,3 @@ bool compare_fields (void* reg1, void* reg2, fileType type, analysisFields* orde
 void sort_by_fields (void** registers, int n_registers, analysisFields* order, fileType type);     // Ordena um arquivo na RAM utilizando o método de ordenação escolhido e a ordem fornecida
 void quick_sort (void** array, int begin, int end, analysisFields* order, fileType type);          // Ordena um array de ponteiros na RAM utilizando o Quick Sort
 int quick_sort_partition (void** array, int begin, int end, analysisFields* order, fileType type); // Particiona o array utlizando o pivô escolhido (meio) e segundo a função de ordenação compare_fields()
-
-/*
-void relate_pops();
-void create_graph();
-void count_cycles();
-void get_max_speed();
-void get_fastest_path();
-*/

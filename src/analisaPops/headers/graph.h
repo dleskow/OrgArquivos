@@ -37,6 +37,12 @@ void graph_add_connection (Graph* graph, conectaPopsReg* reg); // Adiciona arest
 void print_graph (Graph* graph);                               // Printa o grafo no formato vértice e sua lista de arestas
 void destroy_graph (Graph* graph);                             // Libera o grafo da RAM
 
+// Algorithms
+int count_cycles (Graph* graph);                               // 
+int get_max_flow (Graph* graph, int idOrigin, int idDestiny);  // 
+int get_min_path_with_stop (Graph* graph, int idOrigin, int idDestiny, int idStop); // 
+int get_min_path (Graph* graph, int idOrigin, int idDestiny);  // 
+
 void print_vertex (Vertex* v); // Printa as informações do vértice
 void print_aresta (Aresta* a); // Printa as informações da aresta
 // void graph_search_element (List node, int idPoPsConectado, double velocidade);
@@ -46,7 +52,7 @@ void print_aresta (Aresta* a); // Printa as informações da aresta
 // Implementa lista:
 //  - Duplamente encadeada
 //  - Inserção ordenada (por idPoPsConectado, crescente)
-//  - Remoção arbitrária
+// //  - Remoção arbitrária
 void list_add_element (List* head, int idPoPsConectado, double velocidade); // Adiciona aresta à lista
 void list_destroy (List* head);                                             // Libera a lista da RAM
 // void list_remove_element (List node, int idPoPsConectado);

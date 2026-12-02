@@ -113,6 +113,22 @@ void print_graph (Graph* graph) {
 	}
 }
 
+int count_cycles (Graph* graph) {
+	return 0;
+}
+
+int get_max_flow (Graph* graph, int idOrigin, int idDestiny) {
+	return 0;
+}
+
+int get_min_path_with_stop (Graph* graph, int idOrigin, int idDestiny, int idStop) {
+	return 0;
+}
+
+int get_min_path (Graph* graph, int idOrigin, int idDestiny) {
+	return 0;
+}
+  
 /*
  * Função: destroy_graph
  * Visão geral: Libera o grafo da RAM
