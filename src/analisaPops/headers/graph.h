@@ -31,6 +31,7 @@ typedef struct {
 
 /*========== Graph functions ==========*/
 
+void merge_files (popsFile* pops_file, analysisFields pops_field, conectaPopsFile* conn_file, analysisFields conn_field, Graph* graph, mergeMode mode); // Percorre ambos os arquivos no modo selecionado, realizando sua junção
 Graph create_graph (popsFile* pops_file, analysisFields pops_field, conectaPopsFile* conn_file, analysisFields conn_field); // Cria grafo a partir dos arquivos
 void graph_add_vertex (Graph* graph, popsReg* reg);            // Adiciona vértice ao grafo
 void graph_add_connection (Graph* graph, conectaPopsReg* reg); // Adiciona aresta bidirecional ao grafo

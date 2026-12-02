@@ -1,56 +1,6 @@
 #include "headers/analysis.h"
 
 /*
- * Função: merge_files
- * Visão geral: Printa a junção dos arquivos
- * Entradas: (popsFile*) do arquivo Pops, (analysisField) de seu campo utilizado, (conectaPopsFile*) do arquivo conectaPops e (analysisField) de seu campo utilizado
- * Saída: --
- * Escreve em disco: --
- * Posição do cursor no arquivo requerida antes do uso: fim do header (ambos)
- * Posição do cursor no arquivo após uso: 
- *		(popsFile):        fim do arquivo
- *		(conectaPopsFile): fim do arquivo, se tudo estiver coerente --> senão, fim do 1º registro com idPoPs maior que o maior idPoPs em (popsFile)
- * Observações: ambos os arquivos devem estar ordenados pelo campo idPoPs para correto funcionamento
- */
-void merge_files (popsFile* pops_file, analysisFields pops_field, conectaPopsFile* conn_file, analysisFields conn_field) {
-	// Para implementação futura, se acontecesse
-	if (pops_field != ID_POPS || conn_field != ID_POPS) {
-		printf("Funcionalidade não implementada para campos além de idPoPs\n");
-		exit(0);
-	}
-
-	// Percorre arquivos: para todo popsReg, lê todas suas conexões
-	long long int pops_pos = POPS_HEADER_SIZE;
-	int conn_rrn = 0;
-	popsReg pops_reg = {'0', 0, -1, -1, '$', '\0', '\0'};
-	conectaPopsReg conn_reg = {'0', -1, -1, -1, -1, '$'};
-	bool not_removed;
-
-	while (pops_pos < pops_file->head.proxByteOffset) { // Enquanto não acabou popsFile
-		// Lê popsReg, verifica remoção e printa
-		not_removed = pops_reg_from_disk(pops_file, &pops_reg, COMPLETE);
-		pops_pos += pops_reg.tamanhoRegistro;
-		if (!not_removed) // Aka if removed
-			continue;
-		print_pops_reg(&pops_reg, POPS_MERGE);
-
-		// Lê todas suas conexões correspondentes
-		do {
-			// Printa o último conectaPopsReg lido, quando cabível
-			if (not_removed && conn_reg.idPoPs == pops_reg.idPoPs)
-				print_conn_reg(&conn_reg, CONN_MERGE);
-
-			// Lê o próximo conectaPopsReg somente se este já foi utilizado (ou se nunca será)
-			if (conn_reg.idPoPs > pops_reg.idPoPs)
-				continue;
-			not_removed = conn_reg_from_disk(conn_file, &conn_reg);
-			conn_rrn++;
-		} while ((!not_removed || conn_reg.idPoPs <= pops_reg.idPoPs) && conn_rrn < conn_file->head.proxRRN); // (removido ou id <= procurado) e não acabou conectaPopsFile
-		printf("\n");
-	}
-}
-
-/*
  * Função: create_ordered_pops_file
  * Visão geral: Cria arquivo Pops ordenado a partir de arquivo Pops normal
  * Entradas: (popsFile*) do arquivo de entrada, (char[]) com o nome do arquivo de saída e (analysisFields*) com os critérios de ordenação

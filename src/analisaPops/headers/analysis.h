@@ -6,7 +6,6 @@
 analysisFields read_analysis_field(); // Lê o campo selecionado pelo stdin
 
 // Utilizam os arquivos de fato
-void merge_files (popsFile* pops_file, analysisFields pops_field, conectaPopsFile* conn_file, analysisFields conn_field); // Printa a junção dos arquivos
 void create_ordered_pops_file (popsFile* file       , char new_file_name[], analysisFields* order); // Cria arquivo Pops ordenado a partir de arquivo Pops normal
 void create_ordered_conn_file (conectaPopsFile* file, char new_file_name[], analysisFields* order); // Cria arquivo conectaPops ordenado a partir de arquivo conectaPops normal
 

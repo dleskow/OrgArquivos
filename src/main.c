@@ -76,7 +76,7 @@ int main(int argc, char* argv[]) {
 			open_conn_file(&conn_file, "rb");
 
 			// Printa a junção dos arquivos
-			merge_files(&pops_file, fields[0], &conn_file, fields[1]);
+			merge_files(&pops_file, fields[0], &conn_file, fields[1], NULL, MERGE_PRINT);
 
 			// Fecha os arquivos
 			fclose(pops_file.file);
