@@ -295,9 +295,6 @@ void read_conn_reg (conectaPopsReg* reg) {
  * Posição do cursor no arquivo após uso: --
  */
 void print_conn_reg (conectaPopsReg* reg, conectaPrintMode mode) {
-	// Muda o fim da linha no caso do Merge
-	char end = mode == CONN_MERGE ? ' ' : '\n';
-
 	// id
 	if (mode == CONN_NORMAL) {
 		if (reg->idPoPs == -1) // Nunca ocorre
@@ -305,6 +302,9 @@ void print_conn_reg (conectaPopsReg* reg, conectaPrintMode mode) {
 		else
 			printf("%d ", reg->idPoPs);
 	}
+
+	// Começa com espaço no modo MERGE
+	mode == CONN_MERGE ? printf(" ") : printf("\n");
 
 	// idPoPsConectado
 	if (reg->idPoPsConectado == -1) // Nunca ocorre
@@ -321,14 +321,14 @@ void print_conn_reg (conectaPopsReg* reg, conectaPrintMode mode) {
 	// unidadeMedida
 	if (mode == CONN_MERGE) {
 		if (reg->unidadeMedida == '$')
-			printf("NULO%c", end);
+			printf("NULO");
 		else
-			printf("%c%c", reg->unidadeMedida, end);
+			printf("%c", reg->unidadeMedida);
 	} else {
 		if (reg->unidadeMedida == '$')
-			printf("NULO%c", end);
+			printf("NULO\n");
 		else
-			printf("\"%c\"%c", reg->unidadeMedida, end);
+			printf("\"%c\"\n", reg->unidadeMedida);
 	}
 }
 
