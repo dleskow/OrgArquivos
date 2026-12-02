@@ -1,6 +1,4 @@
-#include "../../conectaPops/headers/file_structs.h"
 #include "../../conectaPops/headers/file_io.h"
-#include "../../pops/headers/file_structs.h"
 #include "../../pops/headers/file_io.h"
 #include "file_structs.h"
 #include "string.h"

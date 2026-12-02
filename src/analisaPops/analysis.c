@@ -19,6 +19,7 @@ void merge_files (popsFile* pops_file, analysisFields pops_fiels, conectaPopsFil
 	popsReg pops_reg = {'0', 0, -1, -1, '$', '\0', '\0'};
 	conectaPopsReg conn_reg = {'0', -1, -1, -1, -1, '$'};
 	bool not_removed;
+
 	while (pops_pos < pops_file->head.proxByteOffset) { // Enquanto não acabou popsFile
 		// Lê popsReg, verifica remoção e printa
 		not_removed = pops_reg_from_disk(pops_file, &pops_reg, COMPLETE);

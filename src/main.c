@@ -12,6 +12,7 @@
 #include "pops/headers/file_search.h"
 #include "pops/headers/index.h"
 #include "analisaPops/headers/analysis.h"
+#include "analisaPops/headers/graph.h"
 #include "fornecidas.h"
 
 int main(int argc, char* argv[]) {
@@ -31,6 +32,7 @@ int main(int argc, char* argv[]) {
 	int searches, rrn;
 	fileType type;
 	analysisFields fields[MAX_ANALYSIS_FIELDS];
+	Graph graph;
 	// Joga para a funcionalidade pedida
 	while (scanf("%d", &funct) == 1) {
 		switch (funct) {
@@ -61,7 +63,7 @@ int main(int argc, char* argv[]) {
 
 		// Printa a junção dos arquivos PoPs e ConectaPoPs: para cada PoPs, printa todas suas conexões
 		case 16:
-			// Lê nomes de arquivos e tipo
+			// Lê nomes de arquivos e campo de junção
 			scanf("%s", pops_file.name);
 			fields[0] = read_analysis_field();
 			scanf("%s", conn_file.name);
@@ -75,6 +77,28 @@ int main(int argc, char* argv[]) {
 			merge_files(&pops_file, fields[0], &conn_file, fields[1]);
 
 			// Fecha os arquivos
+			fclose(pops_file.file);
+			fclose(conn_file.file);
+			break;
+
+		// Cria grafo a partir dos arquivos PoPs e ConectaPoPs
+		case 17:
+			// Lê nomes de arquivos e campo de junção
+			scanf("%s", pops_file.name);
+			fields[0] = read_analysis_field();
+			scanf("%s", conn_file.name);
+			fields[1] = read_analysis_field();
+
+			// Abre arquivos
+			open_pops_file(&pops_file, "rb");
+			open_conn_file(&conn_file, "rb");
+
+			// Cria o grafo e o printa
+			graph = create_graph(&pops_file, fields[0], &conn_file, fields[1]);
+			print_graph(&graph);
+
+			// Fecha o grafo e os arquivos
+			destroy_graph(&graph);
 			fclose(pops_file.file);
 			fclose(conn_file.file);
 			break;
