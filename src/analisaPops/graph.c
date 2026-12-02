@@ -1,6 +1,24 @@
 #include "headers/graph.h"
 
-Graph create_graph (popsFile* pops_file, analysisFields pops_fiels, conectaPopsFile* conn_file, analysisFields conn_fiels) {
+/*
+ * Função: create_graph
+ * Visão geral: Cria grafo a partir dos arquivos
+ * Entradas: (popsFile*) do arquivo Pops, (analysisField) de seu campo utilizado, (conectaPopsFile*) do arquivo conectaPops e (analysisField) de seu campo utilizado
+ * Saída: (Graph) do grafo criado
+ * Escreve em disco: --
+ * Posição do cursor no arquivo requerida antes do uso: fim do header (ambos)
+ * Posição do cursor no arquivo após uso: 
+ *		(popsFile):        fim do arquivo
+ *		(conectaPopsFile): fim do arquivo, se tudo estiver coerente --> senão, fim do 1º registro com idPoPs maior que o maior idPoPs em (popsFile)
+ * Observações: ambos os arquivos devem estar ordenados pelo campo idPoPs para correto funcionamento
+ */
+Graph create_graph (popsFile* pops_file, analysisFields pops_field, conectaPopsFile* conn_file, analysisFields conn_field) {
+	// Para implementação futura, se acontecesse
+	if (pops_field != ID_POPS || conn_field != ID_POPS) {
+		printf("Funcionalidade não implementada para campos além de idPoPs\n");
+		exit(0);
+	}
+
 	// Cria grafo --> Assume que o maior idPoPs existente é igual ao nroPoPs (implica sequencialidade)
 	Graph graph;
 	graph.n_vertex = pops_file->head.nroPoPs + 1; // Para tornar índice = idPoPs
@@ -27,7 +45,7 @@ Graph create_graph (popsFile* pops_file, analysisFields pops_fiels, conectaPopsF
 		do {
 			// Printa o último conectaPopsReg lido, quando cabível
 			if (not_removed && conn_reg.idPoPs == pops_reg.idPoPs)
-				graph_add_connection(&graph, pops_reg.idPoPs, &conn_reg);
+				graph_add_connection(&graph, &conn_reg);
 
 			// Lê o próximo conectaPopsReg somente se este já foi utilizado (ou se nunca será)
 			if (conn_reg.idPoPs > pops_reg.idPoPs)
@@ -39,16 +57,29 @@ Graph create_graph (popsFile* pops_file, analysisFields pops_fiels, conectaPopsF
 	return graph;
 }
 
+/*
+ * Função: graph_add_vertex
+ * Visão geral: Adiciona vértice ao grafo
+ * Entradas: (Graph*) do grafo e (popsReg*) do registro sendo adicionado como vértice
+ * Saída: --
+ * Trabalha com disco: Não
+ */
 void graph_add_vertex (Graph* graph, popsReg* reg) {
 	int i = reg->idPoPs;
-	graph->vertex[i].connections = NULL;
 	graph->vertex[i].idPoPs = reg->idPoPs;
 	strcpy(graph->vertex[i].siglaPais, reg->siglaPais);
 	strcpy(graph->vertex[i].nomePoPs , reg->nomePoPs );
 	strcpy(graph->vertex[i].nomePais , reg->nomePais );
 }
 
-void graph_add_connection (Graph* graph, int id, conectaPopsReg* reg) {
+/*
+ * Função: graph_add_connection
+ * Visão geral: Adiciona aresta bidirecional ao grafo
+ * Entradas: (Graph*) do grafo e (conectaPopsReg*) da conexão sendo adicionada
+ * Saída: --
+ * Trabalha com disco: Não
+ */
+void graph_add_connection (Graph* graph, conectaPopsReg* reg) {
 	// Calcula velocidade
 	double velocidade;
 	if (reg->velocidade == -1 || reg->unidadeMedida == '$') // Qualquer NULO implica em velocidade NULO
@@ -56,10 +87,18 @@ void graph_add_connection (Graph* graph, int id, conectaPopsReg* reg) {
 	else // Converte velocidade para GBi/s
 		velocidade = reg->unidadeMedida == 'G' ? (double)reg->velocidade : (double)reg->velocidade / 1024;
 
-	// Adiciona conexão à lista
-	list_add_element(&graph->vertex[id].connections, reg->idPoPsConectado, velocidade);
+	// Adiciona conexões às listas
+	list_add_element(&graph->vertex[reg->idPoPs].connections, reg->idPoPsConectado, velocidade);
+	list_add_element(&graph->vertex[reg->idPoPsConectado].connections, reg->idPoPs, velocidade);
 }
 
+/*
+ * Função: print_graph
+ * Visão geral: Printa o grafo no formato vértice e sua lista de arestas
+ * Entradas: (Graph*) do grafo
+ * Saída: --
+ * Trabalha com disco: Não
+ */
 void print_graph (Graph* graph) {
 	for (int i = 0; i < graph->n_vertex; i++) {
 		if (!graph->vertex[i].idPoPs) // Se não existe o vértice (i.e. i = 0 ou apagado (não imlementado na criação, porém))
@@ -74,6 +113,13 @@ void print_graph (Graph* graph) {
 	}
 }
 
+/*
+ * Função: destroy_graph
+ * Visão geral: Libera o grafo da RAM
+ * Entradas: (Graph*) do grafo
+ * Saída: --
+ * Trabalha com disco: Não
+ */
 void destroy_graph (Graph* graph) {
 	// Liberas as listas de arestas
 	for (int i = 0; i < graph->n_vertex; i++)
@@ -86,6 +132,13 @@ void destroy_graph (Graph* graph) {
 	graph->n_vertex = 0;
 }
 
+/*
+ * Função: print_vertex
+ * Visão geral: Printa as informações do vértice
+ * Entradas: (Vertex*) do vértice
+ * Saída: --
+ * Trabalha com disco: Não
+ */
 void print_vertex (Vertex* v) {
 	// idPoPs
 	printf("%d ", v->idPoPs);
@@ -109,6 +162,13 @@ void print_vertex (Vertex* v) {
 		printf("%c%c", v->siglaPais[0], v->siglaPais[1]);
 }
 
+/*
+ * Função: print_aresta
+ * Visão geral: Printa as informações da aresta
+ * Entradas: (Aresta*) da aresta
+ * Saída: --
+ * Trabalha com disco: Não
+ */
 void print_aresta (Aresta* a) {
 	printf(" %d", a->idPoPsConectado);
 	if (a->velocidade == -1)
@@ -122,6 +182,13 @@ void print_aresta (Aresta* a) {
 // - Inserção ordenada
 // - Remoção arbitrária
 
+/*
+ * Função: list_add_element
+ * Visão geral: Adiciona aresta à lista
+ * Entradas: (List*) do início da lista, (int) e (double) de informações da aresta
+ * Saída: --
+ * Trabalha com disco: Não
+ */
 void list_add_element (List* head, int idPoPsConectado, double velocidade) {
 	// Cria nova aresta
 	Aresta* aresta = (Aresta*)malloc(sizeof(Aresta));
@@ -155,6 +222,13 @@ void list_add_element (List* head, int idPoPsConectado, double velocidade) {
 		next->prev = aresta;
 }
 
+/*
+ * Função: list_destroy
+ * Visão geral: Libera a lista da RAM
+ * Entradas: (List*) do início da lista
+ * Saída: --
+ * Trabalha com disco: Não
+ */
 void list_destroy (List* head) {
 	// Percorre a lista liberando os nós
 	Aresta* current = NULL;

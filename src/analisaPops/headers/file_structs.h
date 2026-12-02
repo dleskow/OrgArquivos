@@ -4,8 +4,6 @@
 #ifndef ANALYSIS_FILE_STRUCT_HEADERS
 #define ANALYSIS_FILE_STRUCT_HEADERS
 
-/*==========  ==========*/
-
 typedef enum {
 	CONN = 1,
 	POPS = 2,

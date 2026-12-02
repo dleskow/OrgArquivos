@@ -12,7 +12,13 @@
  *		(conectaPopsFile): fim do arquivo, se tudo estiver coerente --> senão, fim do 1º registro com idPoPs maior que o maior idPoPs em (popsFile)
  * Observações: ambos os arquivos devem estar ordenados pelo campo idPoPs para correto funcionamento
  */
-void merge_files (popsFile* pops_file, analysisFields pops_fiels, conectaPopsFile* conn_file, analysisFields conn_fiels) {
+void merge_files (popsFile* pops_file, analysisFields pops_field, conectaPopsFile* conn_file, analysisFields conn_field) {
+	// Para implementação futura, se acontecesse
+	if (pops_field != ID_POPS || conn_field != ID_POPS) {
+		printf("Funcionalidade não implementada para campos além de idPoPs\n");
+		exit(0);
+	}
+
 	// Percorre arquivos: para todo popsReg, lê todas suas conexões
 	long long int pops_pos = POPS_HEADER_SIZE;
 	int conn_rrn = 0;
