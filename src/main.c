@@ -1,6 +1,6 @@
 /*
  * Trabalho de EDIII
- * Parte 2 - Índices Simples
+ * Parte 3 - Grafos
  * Feito por:
  *	Dimitri Daniel Allan Leskow  - 13673426
  *	Gabriel Evangelista Ferreira - 16866830
@@ -31,7 +31,7 @@ int main(int argc, char* argv[]) {
 	popsReg pops_filter, pops_update;
 	int searches, rrn;
 	// Para as análises
-	fileType type;
+	dataType type;
 	analysisFields fields[MAX_ANALYSIS_FIELDS];
 	Graph graph;
 	int id1, id2, id3, value;
@@ -76,7 +76,7 @@ int main(int argc, char* argv[]) {
 			open_conn_file(&conn_file, "rb");
 
 			// Printa a junção dos arquivos
-			merge_files(&pops_file, fields[0], &conn_file, fields[1], NULL, MERGE_PRINT);
+			merge_files(&pops_file, fields[0], &conn_file, fields[1]);
 
 			// Fecha os arquivos
 			fclose(pops_file.file);

@@ -4,17 +4,14 @@
 #ifndef ANALYSIS_FILE_STRUCT_HEADERS
 #define ANALYSIS_FILE_STRUCT_HEADERS
 
+/*========== Enums: compreensão e modularização ==========*/
+
 // Define o tipo do arquivo/registro e questão
 typedef enum {
 	CONN = 1,
 	POPS = 2,
-} fileType;
-
-// Define a ação ao percorrer os dois arquivos
-typedef enum {
-	MERGE_PRINT = 1,
-	MERGE_GRAPH = 2,
-} mergeMode;
+	GRAPH = 3,
+} dataType;
 
 // Define os campos possíveis de serem selecionados
 #define MAX_ANALYSIS_FIELDS 8 // Máximo real é 4, mas ninguém se importa
@@ -28,5 +25,31 @@ typedef enum {
 	NOME_POPS =         6,
 	NOME_PAIS =         7,
 } analysisFields;
+
+/*========== TADs: Graph, Vertex, Aresta, List ==========*/
+
+typedef struct Aresta Aresta;
+struct Aresta {
+	int idPoPsConectado; // Id do PoPs conectado
+	double velocidade;   // Velocidade (Gbi/s)
+	Aresta* prev;        // Encadeamento da lista: anterior
+	Aresta* next;        // Encadeamento da lista: próximo
+};
+
+typedef Aresta* List;
+
+typedef struct Vertex Vertex;
+struct Vertex {
+	List connections;                   // Lista dos PoPs adjascentes
+	int idPoPs;                          // idPoPs
+	char siglaPais[3];                   // Sigla do país --> Byte extra para \0
+	char nomePoPs[MAX_CAMPOS_VARIAVEIS]; // Nome do PoPs
+	char nomePais[MAX_CAMPOS_VARIAVEIS]; // Nome do país
+};
+
+typedef struct {
+	Vertex** vertex; // Array de vértices
+	int n_vertex;    // Número de vértices -> permite busca binária
+} Graph;
 
 #endif
