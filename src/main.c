@@ -34,7 +34,8 @@ int main(int argc, char* argv[]) {
 	dataType type;
 	analysisFields fields[MAX_ANALYSIS_FIELDS];
 	Graph graph;
-	int id1, id2, id3, value;
+	int id1, id2, id3;
+	double value;
 	// Joga para a funcionalidade pedida
 	while (scanf("%d", &funct) == 1) {
 		switch (funct) {
@@ -145,7 +146,7 @@ int main(int argc, char* argv[]) {
 			for (int i = 0; i < searches; i++) {
 				scanf("%d%d%d", &id1, &id1, &id2); // Descarta o número da iteração...
 				value = get_max_flow(&graph, id1, id2);
-				printf("Fluxo máximo entre %d e %d: %d", id1, id2, value);
+				printf("Fluxo máximo entre %d e %d: %lf", id1, id2, value);
 				value != -1 ? printf(" Mbps\n") : printf("\n");
 			}
 
@@ -171,9 +172,9 @@ int main(int argc, char* argv[]) {
 			// Cria o grafo e printa o fluxo máximo para cada par de PoPs
 			graph = create_graph(&pops_file, fields[0], &conn_file, fields[1]);
 			for (int i = 0; i < searches; i++) {
-				scanf("%d%d%d", &id1, &id1, &id2, &id3); // Descarta o número da iteração...
+				scanf("%d%d%d%d", &id1, &id1, &id2, &id3); // Descarta o número da iteração...
 				value = get_min_path_with_stop(&graph, id1, id2, id3);
-				printf("Comprimento do caminho entre %d e %d parando em %d: %d", id1, id2, id3);
+				printf("Comprimento do caminho entre %d e %d parando em %d: %d", id1, id2, id3, (int)value);
 				value != -1 ? printf(" Mbps\n") : printf("\n");
 			}
 

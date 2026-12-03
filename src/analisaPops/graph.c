@@ -75,10 +75,10 @@ void graph_add_vertex (Graph* graph, popsReg* reg) {
  * Saída: (Vertex*) do vértice pedido
  * Trabalha com disco: Não
  */
-Vertex* graph_get_vertex (Graph* graph, int id) {
+int graph_get_vertex (Graph* graph, int id) {
 	// Evita seg fault em mal uso
 	if (!graph->n_vertex)
-		return NULL;
+		return -1;
 
 	int left = 0;
 	int right = graph->n_vertex - 1;
@@ -87,14 +87,14 @@ Vertex* graph_get_vertex (Graph* graph, int id) {
 	// Busca binária
 	while (left <= right) {
 		if (graph->vertex[middle]->idPoPs == id)
-			return graph->vertex[middle];
+			return middle;
 		if (graph->vertex[middle]->idPoPs < id)
 			left = middle + 1;
 		else
 			right = middle - 1;
 		middle = (left + right) / 2;
 	}
-	return NULL;
+	return -1;
 }
 
 /*
@@ -113,14 +113,14 @@ void graph_add_connection (Graph* graph, conectaPopsReg* reg) {
 		velocidade = reg->unidadeMedida == 'G' ? (double)reg->velocidade : (double)reg->velocidade / 1024;
 
 	// Adiciona conexões às listas
-	Vertex* v;
+	int v;
 	v = graph_get_vertex(graph, reg->idPoPs);
-	if (v)
-		list_add_element(&v->connections, reg->idPoPsConectado, velocidade);
+	if (v >= 0)
+		list_add_element(&graph->vertex[v]->connections, reg->idPoPsConectado, velocidade);
 
 	v = graph_get_vertex(graph, reg->idPoPsConectado);
-	if (v)
-		list_add_element(&v->connections, reg->idPoPs, velocidade);
+	if (v >= 0)
+		list_add_element(&graph->vertex[v]->connections, reg->idPoPs, velocidade);
 }
 
 /*
@@ -146,16 +146,102 @@ int count_cycles (Graph* graph) {
 	return 0;
 }
 
-int get_max_flow (Graph* graph, int idOrigin, int idDestiny) {
+double get_max_flow (Graph* graph, int idOrigin, int idDestiny) {
 	return 0;
 }
 
-int get_min_path_with_stop (Graph* graph, int idOrigin, int idDestiny, int idStop) {
-	return 0;
+double get_min_path_with_stop (Graph* graph, int idOrigin, int idDestiny, int idStop) {
+	double vel1, vel2;
+	// Calcula os dois caminhos
+	vel1 = get_min_path(graph, idOrigin, idStop   );
+	if (vel1 == -1)
+		return -1;
+
+	vel2 = get_min_path(graph, idStop,   idDestiny);
+	if (vel2 == -1)
+		return -1;
+	
+	// Retorna o total em Mbps
+	return 1024.0 * (vel1 + vel2);
 }
 
-int get_min_path (Graph* graph, int idOrigin, int idDestiny) {
-	return 0;
+double get_min_path (Graph* graph, int idOrigin, int idDestiny) {
+	// Algoritmo de Djikstra
+
+	// Arrays de melhores valores e valores atuais
+	double* best = (double*)malloc(graph->n_vertex * sizeof(double));
+	double* vels = (double*)malloc(graph->n_vertex * sizeof(double));
+	for (int i = 0; i < graph->n_vertex; i++) {
+		best[i] = -1;
+		vels[i] = -1;
+	}
+
+	// O algoritmo em si
+	double path;
+	int current = graph_get_vertex(graph, idOrigin);
+	int goal    = graph_get_vertex(graph, idDestiny);
+	int index;
+// DEBUG: printf("%d->%d\n", idOrigin, idDestiny, current, goal);
+	best[current] = 0;
+	for (int i = 0; i < graph->n_vertex; i++) {
+// DEBUG: printf("Current=%d, goal=%d\n", graph->vertex[current]->idPoPs, graph->vertex[goal]->idPoPs);
+		// Verifica novas opções de caminho mínimo
+		for (Aresta* a = graph->vertex[current]->connections; a != NULL; a = a->next) {
+			if (a->velocidade == -1) // Aresta inválida (NULO)
+				continue;
+
+			// Pega índice e verifica se já está fixo
+			index = graph_get_vertex(graph, a->idPoPsConectado);
+			if (best[index] != -1)
+				continue;
+
+			// Atualiza
+			path = best[current] + a->velocidade;
+			if (vels[index] == -1 || path < vels[index])
+				vels[index] = path;
+// DEBUG: printf("\tCurrent=%d=%3d\n", a->idPoPsConectado, (int)(1024.0*vels[index]));
+		}
+
+		// Procura o melhor ainda não fixo e vai explorar lá
+// DEBUG: printf("Vec: ");
+// DEBUG: for (int i = 0; i < graph->n_vertex; i++)
+// DEBUG: 	if (best[i] == -1 && vels[i] != -1)
+// DEBUG: 		printf("%d=%d ", graph->vertex[i]->idPoPs, (int)(1024.0*vels[i]));
+// DEBUG: printf("\n");
+		// Pega o próximo e verifica se acabou
+		current = djikstra_get_next(best, vels, graph->n_vertex);
+		if (current == -1) // Se não há mais para onde ir, encerra
+			break;
+// DEBUG: printf("current <- %d\n", graph->vertex[current]->idPoPs);
+		best[current] = vels[current];
+		if (current == goal)
+			break;
+	}
+	path = best[goal]; // Salva antes do free
+	free(best);
+	free(vels);
+// DEBUG: printf("========== Min_path=%lf ==========\n", path);
+	return path;
+}
+
+int djikstra_get_next (double* best, double* vels, int n) {
+	int min_i = -1;
+	double min = -1;
+	// Seleciona o mínimo ainda não fixo
+	for (int i = 0; i < n; i++) {
+		if (best[i] != -1 || vels[i] == -1) // Se não houver conexão com os vértices restantes, retorna -1
+			continue;
+		if (min == -1) {
+			min = vels[i];
+			min_i = i;
+		}
+		else if (vels[i] < min) {
+			min = vels[i];
+			min_i = i;
+		}
+	}
+	
+	return min_i;
 }
   
 /*
