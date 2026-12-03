@@ -114,13 +114,19 @@ void graph_add_connection (Graph* graph, conectaPopsReg* reg) {
 
 	// Adiciona conexões às listas
 	int v;
+	Aresta* l1 = NULL;
+	Aresta* l2 = NULL;
 	v = graph_get_vertex(graph, reg->idPoPs);
 	if (v >= 0)
-		list_add_element(&graph->vertex[v]->connections, reg->idPoPsConectado, velocidade);
+		l1 = list_add_element(&graph->vertex[v]->connections, reg->idPoPsConectado, velocidade);
 
 	v = graph_get_vertex(graph, reg->idPoPsConectado);
 	if (v >= 0)
-		list_add_element(&graph->vertex[v]->connections, reg->idPoPs, velocidade);
+		l2 = list_add_element(&graph->vertex[v]->connections, reg->idPoPs, velocidade);
+
+	// Parea arestas
+	if (l1 && l2)
+		list_pair_elements(l1, l2);
 }
 
 /*
@@ -146,8 +152,136 @@ int count_cycles (Graph* graph) {
 	return 0;
 }
 
+/*
+ * Função: get_max_flow
+ * Visão geral: Obtém fluxo máximo entre dois vértices
+ * Entradas: (Graph*) do grafo e (int) dos ids de origem e destino
+ * Saída: (double) fluxo máximo em Mbps, ou -1 se nulo
+ * Trabalha com disco: Não
+ */
 double get_max_flow (Graph* graph, int idOrigin, int idDestiny) {
-	return 0;
+	// Algoritmo de Ford-Fulkerson
+
+	// Inicializa e corrije variáveis
+	double max_flow = 0;
+	idOrigin  = graph_get_vertex(graph, idOrigin );
+	idDestiny = graph_get_vertex(graph, idDestiny);
+	bool* visited = (bool*)calloc(graph->n_vertex, sizeof(bool));
+	// Inicializa fluxos
+	reset_flow_call(graph);
+
+	// Enquanto houver caminho, ir aumentando o fluxo
+	double added_flow;
+	for (double added_flow = 0; true; max_flow += added_flow) {
+		added_flow = add_flow(graph, idOrigin, idDestiny, visited, -1);
+		if (added_flow == -1) // Condição de parada: não existir mais caminho aumentador
+			break;
+	}
+
+	// Encerra e retorna
+	free(visited);
+	if (!max_flow)
+		return -1;
+	return 1024.0 * max_flow;
+}
+
+/*
+ * Função: add_flow
+ * Visão geral: Obtém caminho aumentador entre dois vértices e o fluxo por este caminho
+ * Entradas: (Graph*) do grafo, (int) dos ids de origem e destino, (bool*) array de vértices visitados e (double) do fluxo máximo por este caminho
+ * Saída: (double) fluxo máximo do caminho encontrado, em Gbps
+ * Trabalha com disco: Não
+ */
+double add_flow (Graph* graph, int current, int goal, bool* visited, double max_flow) {
+	visited[current] = true;
+	int index;
+	double result = -1;
+	double current_max_flow;
+	// Procura caminho aumentador por DFS
+	for (Aresta* a = graph->vertex[current]->connections; a != NULL; a = a->next) {
+		if (a->velocidade == -1) // Aresta inválida (NULO)
+			continue;
+
+		// Pega índice e verifica se já foi visitado ou se há fluxo disponível
+		index = graph_get_vertex(graph, a->idPoPsConectado);
+		if (visited[index] || !a->available_flow)
+			continue;
+
+		// Verifica se encontrou
+		current_max_flow = (max_flow == -1 || a->available_flow < max_flow) ? a->available_flow : max_flow; // Passa o máximo de fluxo possível
+		if (index == goal) {
+// DEBUG: printf("Found a way! (%lf)\n", current_max_flow);
+// DEBUG: printf("\tReturning... %d-%d %lf/%lf <- ", graph->vertex[current]->idPoPs, graph->vertex[index]->idPoPs, a->available_flow, a->velocidade);
+			a->available_flow -= current_max_flow;
+			if (a->pair)
+				a->pair->available_flow -= current_max_flow;
+// DEBUG: printf("%lf/%lf\n", a->available_flow, a->velocidade);
+			visited[current] = false; // Reseta o array
+			return current_max_flow;
+		}
+
+		// Chamada recursiva
+		result = add_flow(graph, index, goal, visited, current_max_flow);
+		// Se encontrou, atualiza o fluxo disponível na aresta e continua a voltar o caminho
+		if (result != -1) {
+// DEBUG: printf("\tReturning... %d-%d %lf/%lf <- ", graph->vertex[current]->idPoPs, graph->vertex[index]->idPoPs, a->available_flow, a->velocidade);
+			a->available_flow -= result;
+			if (a->pair)
+				a->pair->available_flow -= result;
+// DEBUG: printf("%lf/%lf\n", a->available_flow, a->velocidade);
+			visited[current] = false; // Reseta o array
+			return result;
+		}
+	}
+
+	// Se nada encontrou, retorna -1
+	visited[current] = false; // Reseta o array
+	return -1;
+}
+
+// TODO: Modularizar e juntar com a contagem de ciclos
+/*
+ * Função: reset_flow_call
+ * Visão geral: Chama o DFS que vai resetar os fluxos de todas as arestas
+ * Entradas: (Graph*) do grafo
+ * Saída: --
+ * Trabalha com disco: Não
+ */
+void reset_flow_call (Graph* graph) {
+	bool* visited = (bool*)calloc(graph->n_vertex, sizeof(bool));
+	for (int i = 0; i < graph->n_vertex; i++)
+		if (!visited[i])
+			reset_flow_DFS(graph, i, visited);
+	free(visited);
+}
+
+// TODO: Modularizar e juntar com a contagem de ciclos
+/*
+ * Função: reset_flow_DFS
+ * Visão geral: Busca em profundidade que passa resetando os fluxos de todas as arestas
+ * Entradas: (Graph*) do grafo, (int) do vértice atual e (bool*) do array de visitados
+ * Saída: --
+ * Trabalha com disco: Não
+ */
+void reset_flow_DFS (Graph* graph, int current, bool* visited) {
+	visited[current] = true;
+	int index;
+	// Percorre o grafo em profundidade resetando o fluxo das arestas
+	for (Aresta* a = graph->vertex[current]->connections; a != NULL; a = a->next) {
+		if (a->velocidade == -1) // Aresta inválida (NULO)
+			continue;
+
+		// Reseta fluxo
+		a->available_flow = a->velocidade;
+
+		// Pega índice e verifica se já foi visitado
+		index = graph_get_vertex(graph, a->idPoPsConectado);
+		if (visited[index])
+			continue;
+
+		// Chamada recursiva = DFS
+		reset_flow_DFS(graph, index, visited);
+	}
 }
 
 /*
@@ -284,7 +418,7 @@ void destroy_graph (Graph* graph) {
 		free(graph->vertex[i]); // Libera os vértices
 	}
 
-	// Libera o array
+	// Libera o grafo
 	free(graph->vertex);
 	graph->vertex = NULL;
 	graph->n_vertex = 0;
@@ -343,21 +477,24 @@ void print_aresta (Aresta* a) {
  * Função: list_add_element
  * Visão geral: Adiciona aresta à lista
  * Entradas: (List*) do início da lista, (int) e (double) de informações da aresta
- * Saída: --
+ * Saída: (Aresta*) do elemento novo
  * Trabalha com disco: Não
  */
-void list_add_element (List* head, int idPoPsConectado, double velocidade) {
+Aresta* list_add_element (List* head, int idPoPsConectado, double velocidade) {
 	// Cria nova aresta
 	Aresta* aresta = (Aresta*)malloc(sizeof(Aresta));
 	aresta->idPoPsConectado = idPoPsConectado;
 	aresta->velocidade = velocidade;
+	// Variáveis relacionadas a fluxo
+	aresta->available_flow = 0.0;
+	aresta->pair = NULL;
 
 	// Insere na lista
 	if (*head == NULL) { // Se lista vazia
 		aresta->prev = NULL;
 		aresta->next = NULL;
 		*head = aresta;
-		return;
+		return aresta;
 	}
 
 	Aresta* previous = NULL;
@@ -377,6 +514,20 @@ void list_add_element (List* head, int idPoPsConectado, double velocidade) {
 		*head = aresta;
 	if (next) // Verifica inserção em último
 		next->prev = aresta;
+
+	return aresta;
+}
+
+/*
+ * Função: list_pair_elements
+ * Visão geral: Parea duas arestas, uma vez que são bidirecionais
+ * Entradas: (List*) das duas listas
+ * Saída: --
+ * Trabalha com disco: Não
+ */
+void list_pair_elements (Aresta* list1, Aresta* list2) {
+	list1->pair = list2;
+	list2->pair = list1;
 }
 
 /*

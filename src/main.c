@@ -146,7 +146,7 @@ int main(int argc, char* argv[]) {
 			for (int i = 0; i < searches; i++) {
 				scanf("%d%d%d", &id1, &id1, &id2); // Descarta o número da iteração...
 				value = get_max_flow(&graph, id1, id2);
-				printf("Fluxo máximo entre %d e %d: %lf", id1, id2, value);
+				printf("Fluxo máximo entre %d e %d: %d", id1, id2, (int)value);
 				value != -1 ? printf(" Mbps\n") : printf("\n");
 			}
 
