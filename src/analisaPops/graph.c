@@ -35,6 +35,8 @@ Graph create_graph (popsFile* pops_file, analysisFields pops_field, conectaPopsF
 		not_removed = pops_reg_from_disk(pops_file, &pops_reg, COMPLETE);
 		if (!not_removed) // Aka if removed
 			continue;
+// DEBUG: if (pops_reg.idPoPs > 20) // Reduz número de vértices para conseguir contar ciclos na mão e comparar =D
+// DEBUG: 	break;
 		graph_add_vertex(&graph, &pops_reg); // Acrescenta vértice
 	}
 
@@ -99,7 +101,7 @@ int graph_get_vertex (Graph* graph, int id) {
 
 /*
  * Função: graph_add_connection
- * Visão geral: Adiciona aresta bidirecional ao grafo
+ * Visão geral: Adiciona aresta bidirecional ao grafo, quando cabível
  * Entradas: (Graph*) do grafo e (conectaPopsReg*) da conexão sendo adicionada
  * Saída: --
  * Trabalha com disco: Não
@@ -107,26 +109,24 @@ int graph_get_vertex (Graph* graph, int id) {
 void graph_add_connection (Graph* graph, conectaPopsReg* reg) {
 	// Calcula velocidade
 	double velocidade;
-	if (reg->velocidade == -1 || reg->unidadeMedida == '$') // Qualquer NULO implica em velocidade NULO
-		velocidade = -1;
-	else // Converte velocidade para GBi/s
-		velocidade = reg->unidadeMedida == 'G' ? (double)reg->velocidade : (double)reg->velocidade / 1024;
+	if (reg->velocidade == -1 || reg->unidadeMedida == '$') // Qualquer NULO implica em velocidade NULO --> Aresta não faz sentido
+		return;
+	velocidade = reg->unidadeMedida == 'G' ? (double)reg->velocidade : (double)reg->velocidade / 1024; // Converte velocidade para GBi/s
 
-	// Adiciona conexões às listas
-	int v;
+	// Pega vértices
+	int v1, v2;
 	Aresta* l1 = NULL;
 	Aresta* l2 = NULL;
-	v = graph_get_vertex(graph, reg->idPoPs);
-	if (v >= 0)
-		l1 = list_add_element(&graph->vertex[v]->connections, reg->idPoPsConectado, velocidade);
+	v1 = graph_get_vertex(graph, reg->idPoPs);
+	v2 = graph_get_vertex(graph, reg->idPoPsConectado);
 
-	v = graph_get_vertex(graph, reg->idPoPsConectado);
-	if (v >= 0)
-		l2 = list_add_element(&graph->vertex[v]->connections, reg->idPoPs, velocidade);
+	if (v1 == -1 || v2 == -1) // Se algum vértice não existe, não acrescenta aresta
+		return;
 
-	// Parea arestas
-	if (l1 && l2)
-		list_pair_elements(l1, l2);
+	// Acrescenta e parea arestas
+	l1 = list_add_element(&graph->vertex[v1]->connections, reg->idPoPsConectado, velocidade);
+	l2 = list_add_element(&graph->vertex[v2]->connections, reg->idPoPs, velocidade);
+	list_pair_elements(l1, l2);
 }
 
 /*
@@ -148,8 +148,55 @@ void print_graph (Graph* graph) {
 	}
 }
 
+/*
+ * Função: count_cycles
+ * Visão geral: Conta ciclos simples no grafo não orientado
+ * Entradas: (Graph*) do grafo
+ * Saída: --
+ * Trabalha com disco: Não
+ */
 int count_cycles (Graph* graph) {
-	return 0;
+	// Utiliza DFS + backtracking para evitar contagem múltipla
+	int cycles = 0;
+	bool* visited = (bool*)calloc(graph->n_vertex, sizeof(bool));
+
+	// Conta os ciclos
+	for (int i = 0; i < graph->n_vertex; i++) {
+		cycles += find_cycles(graph, i, i, 1, visited);
+	}
+
+	// Retorna
+	free(visited);
+	return cycles / 2;
+}
+
+/*
+ * Função: count_cycles
+ * Visão geral: Conta ciclos simples em que tal vértice é o de menor valor
+ * Entradas: (Graph*) do grafo, (int) da origem/vértice de menor valor, (int) do vértice atual, (int) do tamanho atual do ciclo e (bool*) do array de vértices visitados
+ * Saída: (int) com o número de ciclos simples em que (int) origin é o elemento de menor valor
+ * Trabalha com disco: Não
+ */
+int find_cycles (Graph* graph, int origin, int current, int cycle_size, bool* visited) {
+	visited[current] = true;
+	int index;
+	int n_cycles = 0;
+	for (Aresta* a = graph->vertex[current]->connections; a != NULL; a = a->next) {
+		// Pega índice e verifica se fechou um ciclo
+		index = graph_get_vertex(graph, a->idPoPsConectado);
+		if (index == origin && cycle_size >= 3) {
+			n_cycles += 1;
+			continue;
+		}
+
+		// Continua a busca em profundidade
+		if (visited[index] || index <= origin) // Se já foi visitado, ou no sentido errado, ignora
+			continue;
+		// Soma os ciclos encontrados
+		n_cycles += find_cycles(graph, origin, index, cycle_size + 1, visited);
+	}
+	visited[current] = false;
+	return n_cycles;
 }
 
 /*
@@ -166,6 +213,8 @@ double get_max_flow (Graph* graph, int idOrigin, int idDestiny) {
 	double max_flow = 0;
 	idOrigin  = graph_get_vertex(graph, idOrigin );
 	idDestiny = graph_get_vertex(graph, idDestiny);
+	if (idOrigin == -1 || idDestiny == -1)  // Se algum vértice não existe
+		return -1;
 	bool* visited = (bool*)calloc(graph->n_vertex, sizeof(bool));
 	// Inicializa fluxos
 	reset_flow_call(graph);
@@ -199,9 +248,6 @@ double add_flow (Graph* graph, int current, int goal, bool* visited, double max_
 	double current_max_flow;
 	// Procura caminho aumentador por DFS
 	for (Aresta* a = graph->vertex[current]->connections; a != NULL; a = a->next) {
-		if (a->velocidade == -1) // Aresta inválida (NULO)
-			continue;
-
 		// Pega índice e verifica se já foi visitado ou se há fluxo disponível
 		index = graph_get_vertex(graph, a->idPoPsConectado);
 		if (visited[index] || !a->available_flow)
@@ -268,9 +314,6 @@ void reset_flow_DFS (Graph* graph, int current, bool* visited) {
 	int index;
 	// Percorre o grafo em profundidade resetando o fluxo das arestas
 	for (Aresta* a = graph->vertex[current]->connections; a != NULL; a = a->next) {
-		if (a->velocidade == -1) // Aresta inválida (NULO)
-			continue;
-
 		// Reseta fluxo
 		a->available_flow = a->velocidade;
 
@@ -328,6 +371,8 @@ double get_min_path (Graph* graph, int idOrigin, int idDestiny) {
 	double path;
 	int current = graph_get_vertex(graph, idOrigin);
 	int goal    = graph_get_vertex(graph, idDestiny);
+	if (current == -1 || goal == -1) // Se algum vértice não existe
+		return -1;
 	int index;
 // DEBUG: printf("%d->%d\n", idOrigin, idDestiny, current, goal);
 	best[current] = 0;
@@ -335,9 +380,6 @@ double get_min_path (Graph* graph, int idOrigin, int idDestiny) {
 // DEBUG: printf("Current=%d, goal=%d\n", graph->vertex[current]->idPoPs, graph->vertex[goal]->idPoPs);
 		// Verifica novas opções de caminho mínimo
 		for (Aresta* a = graph->vertex[current]->connections; a != NULL; a = a->next) {
-			if (a->velocidade == -1) // Aresta inválida (NULO)
-				continue;
-
 			// Pega índice e verifica se já está fixo
 			index = graph_get_vertex(graph, a->idPoPsConectado);
 			if (best[index] != -1)
