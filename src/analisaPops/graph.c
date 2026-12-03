@@ -72,7 +72,7 @@ void graph_add_vertex (Graph* graph, popsReg* reg) {
  * Função: graph_get_vertex
  * Visão geral: Pega o vértice do grafo com determinado idPoPs
  * Entradas: (Graph*) do grafo e (int) do idPoPs buscado
- * Saída: (Vertex*) do vértice pedido
+ * Saída: (int) do índice com o vértice pedido
  * Trabalha com disco: Não
  */
 int graph_get_vertex (Graph* graph, int id) {
@@ -150,6 +150,13 @@ double get_max_flow (Graph* graph, int idOrigin, int idDestiny) {
 	return 0;
 }
 
+/*
+ * Função: get_min_path_with_stop
+ * Visão geral: Retorna o caminho mínimo entre 2 pontos incluindo uma parada no meio
+ * Entradas: (Graph*) do grafo, (int) da origem, (int) do destino e (int) da parada
+ * Saída: (double) do caminho mínimo pedido em Mbps, ou -1 se não existe
+ * Trabalha com disco: Não
+ */
 double get_min_path_with_stop (Graph* graph, int idOrigin, int idDestiny, int idStop) {
 	double vel1, vel2;
 	// Calcula os dois caminhos
@@ -165,6 +172,13 @@ double get_min_path_with_stop (Graph* graph, int idOrigin, int idDestiny, int id
 	return 1024.0 * (vel1 + vel2);
 }
 
+/*
+ * Função: get_min_path
+ * Visão geral: Retorna o caminho mínimo entre 2 pontos
+ * Entradas: (Graph*) do grafo, (int) da origem e (int) do destino
+ * Saída: (double) do caminho mínimo pedido em Gbps, ou -1 se não existe
+ * Trabalha com disco: Não
+ */
 double get_min_path (Graph* graph, int idOrigin, int idDestiny) {
 	// Algoritmo de Djikstra
 
@@ -201,22 +215,25 @@ double get_min_path (Graph* graph, int idOrigin, int idDestiny) {
 				vels[index] = path;
 // DEBUG: printf("\tCurrent=%d=%3d\n", a->idPoPsConectado, (int)(1024.0*vels[index]));
 		}
-
-		// Procura o melhor ainda não fixo e vai explorar lá
 // DEBUG: printf("Vec: ");
 // DEBUG: for (int i = 0; i < graph->n_vertex; i++)
 // DEBUG: 	if (best[i] == -1 && vels[i] != -1)
 // DEBUG: 		printf("%d=%d ", graph->vertex[i]->idPoPs, (int)(1024.0*vels[i]));
 // DEBUG: printf("\n");
+
 		// Pega o próximo e verifica se acabou
 		current = djikstra_get_next(best, vels, graph->n_vertex);
 		if (current == -1) // Se não há mais para onde ir, encerra
 			break;
 // DEBUG: printf("current <- %d\n", graph->vertex[current]->idPoPs);
+
+		// Explora o próximo
 		best[current] = vels[current];
 		if (current == goal)
 			break;
 	}
+
+	// Encerra busca e retorna o encontrado
 	path = best[goal]; // Salva antes do free
 	free(best);
 	free(vels);
@@ -224,9 +241,17 @@ double get_min_path (Graph* graph, int idOrigin, int idDestiny) {
 	return path;
 }
 
+/*
+ * Função: djikstra_get_next
+ * Visão geral: Retorna o índice do próximo vértice a ser explorado no Djikstra
+ * Entradas: (double*) do array de melhores/fixos, (double*) do array de velocidades e (int) do número de vértices
+ * Saída: (int) com o índice do próximo vértice a ser fixado
+ * Trabalha com disco: Não
+ */
 int djikstra_get_next (double* best, double* vels, int n) {
 	int min_i = -1;
 	double min = -1;
+
 	// Seleciona o mínimo ainda não fixo
 	for (int i = 0; i < n; i++) {
 		if (best[i] != -1 || vels[i] == -1) // Se não houver conexão com os vértices restantes, retorna -1
@@ -240,7 +265,7 @@ int djikstra_get_next (double* best, double* vels, int n) {
 			min_i = i;
 		}
 	}
-	
+
 	return min_i;
 }
   

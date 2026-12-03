@@ -16,9 +16,9 @@ void destroy_graph (Graph* graph);                             // Libera o grafo
 // Algorithms
 int count_cycles (Graph* graph);                                 // 
 double get_max_flow (Graph* graph, int idOrigin, int idDestiny); // 
-double get_min_path_with_stop (Graph* graph, int idOrigin, int idDestiny, int idStop); // 
-double get_min_path (Graph* graph, int idOrigin, int idDestiny); // 
-int djikstra_get_next (double* best, double* vels, int n);       // 
+double get_min_path_with_stop (Graph* graph, int idOrigin, int idDestiny, int idStop); // Retorna o caminho mínimo entre 2 pontos incluindo uma parada no meio
+double get_min_path (Graph* graph, int idOrigin, int idDestiny); // Retorna o caminho mínimo entre 2 pontos
+int djikstra_get_next (double* best, double* vels, int n);       // Retorna o índice do próximo vértice a ser explorado no Djikstra
 
 void print_vertex (Vertex* v); // Printa as informações do vértice
 void print_aresta (Aresta* a); // Printa as informações da aresta
