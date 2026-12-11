@@ -394,9 +394,6 @@ void read_pops_reg (popsReg* reg) {
  * Posição do cursor no arquivo após uso: --
  */
 void print_pops_reg (popsReg* reg, popsPrintMode mode) {
-	// Muda o fim da linha no caso do Merge
-	char end = mode == POPS_MERGE ? ' ' : '\n';
-
 	// idPoPs
 	if (reg->idPoPs == -1) // Nunca ocorre
 		printf("NULO ");
@@ -416,10 +413,17 @@ void print_pops_reg (popsReg* reg, popsPrintMode mode) {
 		printf("%s ", reg->nomePais);
 
 	// siglaPais
-	if (reg->siglaPais[0] == '$')
-		printf("NULO%c", end);
-	else
-		printf("%c%c%c", reg->siglaPais[0], reg->siglaPais[1], end);
+	if (mode == POPS_MERGE) {
+		if (reg->siglaPais[0] == '$')
+			printf("NULO");
+		else
+			printf("%c%c", reg->siglaPais[0], reg->siglaPais[1]);
+	} else {
+		if (reg->siglaPais[0] == '$')
+			printf("NULO\n");
+		else
+			printf("%c%c\n", reg->siglaPais[0], reg->siglaPais[1]);
+	}
 }
 
 /*
