@@ -20,9 +20,8 @@ int main(int argc, char* argv[]) {
 	FILE* input;
 	conectaPopsFile conn_file;
 	popsFile pops_file;
-	void* analysis_file;
 	char name_input[40];
-	// Funcionalidades
+	// Funcionalidade (id)
 	int funct;
 	// Argumentos das funcionalidades
 	conectaPopsReg empty_conn_reg = (conectaPopsReg){'0', -1, NO_FILTER_CONN_INT, NO_FILTER_CONN_INT, NO_FILTER_CONN_INT, NO_FILTER_CONN_CHAR};

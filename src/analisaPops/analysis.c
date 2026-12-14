@@ -19,7 +19,7 @@ void merge_files (popsFile* pops_file, analysisFields pops_field, conectaPopsFil
 		exit(0);
 	}
 
-	// Percorre arquivos: para todo popsReg, lê todas suas conexões
+	// Cria variáveis necessárias
 	long long int pops_pos = POPS_HEADER_SIZE;
 	int conn_rrn = 0;
 
@@ -29,6 +29,7 @@ void merge_files (popsFile* pops_file, analysisFields pops_field, conectaPopsFil
 	bool not_removed, pops_conn;
 	bool any_conn = false;
 
+	// Percorre arquivos: para todo popsReg, lê todas suas conexões
 	while (pops_pos < pops_file->head.proxByteOffset) { // Enquanto não acabou popsFile
 		// Lê popsReg, verifica remoção e printa
 		not_removed = pops_reg_from_disk(pops_file, &pops_reg, COMPLETE);
@@ -37,7 +38,7 @@ void merge_files (popsFile* pops_file, analysisFields pops_field, conectaPopsFil
 			continue;
 		pops_conn = false; // Espera uma conexão para printar o registro
 
-		// Lê todas suas conexões correspondentes
+		// Lê todas suas conexões correspondentes a um PoPs
 		while ((!not_removed || conn_reg.idPoPs <= pops_reg.idPoPs) && conn_rrn <= conn_file->head.proxRRN) { // (removido ou id <= procurado) e não acabou conectaPopsFile
 			// Printa o último conectaPopsReg lido, quando cabível
 			if (not_removed && conn_reg.idPoPs == pops_reg.idPoPs) {
@@ -89,10 +90,11 @@ void merge_files (popsFile* pops_file, analysisFields pops_field, conectaPopsFil
  * Observações: o arquivo inteiro tem que caber na RAM
  */
 void create_ordered_pops_file (popsFile* file, char new_file_name[], analysisFields* order) {
+	// Abre arquivo
 	open_pops_file(file, "rb"); // Posiciona cursor no fim do cabeçalho
-	popsReg** regs = (popsReg**)calloc(file->head.nroPoPs, sizeof(popsReg*));
 
 	// Carrega registros
+	popsReg** regs = (popsReg**)calloc(file->head.nroPoPs, sizeof(popsReg*));
 	int i = 0; // Registro atual
 	for (long long int pos = POPS_HEADER_SIZE, current_size; pos < file->head.proxByteOffset; pos += current_size) {
 		if (!regs[i])
@@ -147,15 +149,14 @@ void create_ordered_pops_file (popsFile* file, char new_file_name[], analysisFie
  * Observações: o arquivo inteiro tem que caber na RAM
  */
 void create_ordered_conn_file (conectaPopsFile* file, char new_file_name[], analysisFields* order) {
+	// Abre arquivo
 	open_conn_file(file, "rb"); // Posiciona cursor no fim do cabeçalho
-	// assertion...
-	if (file->head.nroPares != (file->head.proxRRN - file->head.nroRegRem)) {
-		printf("I was told header was correct...\n");
-		exit(0);
-	}
-	conectaPopsReg** regs = (conectaPopsReg**)calloc(file->head.nroPares, sizeof(conectaPopsReg*));
+	// Garante corretude do header
+	if (file->head.nroPares != (file->head.proxRRN - file->head.nroRegRem))
+		file->head.nroPares = (file->head.proxRRN - file->head.nroRegRem);
 
 	// Carrega registros
+	conectaPopsReg** regs = (conectaPopsReg**)calloc(file->head.nroPares, sizeof(conectaPopsReg*));
 	int i = 0; // Registro atual
 	for (int rrn = 0; rrn < file->head.proxRRN; rrn++) {
 		if (!regs[i])
@@ -200,14 +201,12 @@ void create_ordered_conn_file (conectaPopsFile* file, char new_file_name[], anal
  * Visão geral: Lê o campo selecionado pelo stdin
  * Entradas: --
  * Saída: (analysisField) correspondente ao campo lido
- * Escreve em disco: --
- * Posição do cursor no arquivo requerida antes do uso: --
- * Posição do cursor no arquivo após uso: --
+ * Trabalha com disco: Não
  */
 analysisFields read_analysis_field() {
 	char field[40];
 	scanf("%40s", field);
-	// Tomar cuidado, pois este realmente possui idPoPs como substring...
+	// Tomar cuidado, pois "idPoPsConectado" realmente possui "idPoPs" como substring...
 	if (strstr(field, "idPoPsConectado"))
 		return ID_POPS_CONECTADO;
 	if (strstr(field, "idPoPs"))
@@ -230,9 +229,7 @@ analysisFields read_analysis_field() {
  * Visão geral: Compara dois registros de forma semelhante a "<", mas considerando todos os campos fornecidos
  * Entradas: (void*) dos registros a serem comparados, (dataType) do tipo de arquivo, necessário para saber o tipo dos registros, e (analysisFileds*) dos campos a serem comparados
  * Saída: (bool) --> true se reg1 < reg2
- * Escreve em disco: --
- * Posição do cursor no arquivo requerida antes do uso: --
- * Posição do cursor no arquivo após uso: --
+ * Trabalha com disco: Não
  */
 bool compare_fields (void* reg1, void* reg2, dataType type, analysisFields* order) {
 	int str_cmp;
@@ -288,10 +285,10 @@ bool compare_fields (void* reg1, void* reg2, dataType type, analysisFields* orde
 				if (a->velocidade > b->velocidade) return false;
 				break;
 			case UNIDADE_MEDIDA:
-				// Porque '$' vem antes
-				if (a->unidadeMedida != b->unidadeMedida && (a->unidadeMedida == '$' || b->unidadeMedida == '$')) return a->unidadeMedida > b->unidadeMedida;
-				if (a->unidadeMedida < b->unidadeMedida) return true;
-				if (a->unidadeMedida > b->unidadeMedida) return false;
+				str_cmp = strncmp(&a->unidadeMedida, &b->unidadeMedida, 1);
+				if (str_cmp != 0 && (a->unidadeMedida == '$' || b->unidadeMedida == '$')) return str_cmp > 0; // Porque considera '$' antes
+				if (str_cmp < 0) return true;
+				if (str_cmp > 0) return false;
 				break;
 			}
 		}
@@ -308,9 +305,7 @@ bool compare_fields (void* reg1, void* reg2, dataType type, analysisFields* orde
  * Visão geral: Ordena um arquivo na RAM utilizando o método de ordenação escolhido e a ordem fornecida
  * Entradas: (void**) dos registros a serem comparados, (int) com a quantidade de registros, (analysisFileds*) dos campos a serem comparados e (dataType) do tipo de arquivo
  * Saída: --
- * Escreve em disco: --
- * Posição do cursor no arquivo requerida antes do uso: --
- * Posição do cursor no arquivo após uso: --
+ * Trabalha com disco: Não
  */
 void sort_by_fields (void** registers, int n_registers, analysisFields* order, dataType type) {
 	quick_sort(registers, 0, n_registers - 1, order, type);
@@ -321,6 +316,7 @@ void sort_by_fields (void** registers, int n_registers, analysisFields* order, d
  * Visão geral: Ordena um array de ponteiros na RAM utilizando o Quick Sort
  * Entradas: (void**) do array, (int) com os índices inicial e final, (analysisFileds*) dos campos a serem comparados e (dataType) do tipo de arquivo
  * Saída: --
+ * Trabalha com disco: Não
  */
 void quick_sort (void** array, int begin, int end, analysisFields* order, dataType type) {
 	if (begin < end) {
@@ -335,6 +331,7 @@ void quick_sort (void** array, int begin, int end, analysisFields* order, dataTy
  * Visão geral: Particiona o array utlizando o pivô escolhido (meio) e segundo a função de ordenação compare_fields()
  * Entradas: (void**) do array, (int) com os índices inicial e final, (analysisFileds*) dos campos a serem comparados e (dataType) do tipo de arquivo
  * Saída: (int) da posição do pivô
+ * Trabalha com disco: Não
  */
 int quick_sort_partition (void** array, int begin, int end, analysisFields* order, dataType type) {
 	// Define pivô = meio

@@ -13,12 +13,15 @@ void graph_add_connection (Graph* graph, conectaPopsReg* reg); // Adiciona arest
 void print_graph (Graph* graph);                               // Printa o grafo no formato vértice e sua lista de arestas
 void destroy_graph (Graph* graph);                             // Libera o grafo da RAM
 
-// Algorithms
+/*========== Graph Algorithms ==========*/
+
 int count_cycles (Graph* graph);                                 // Conta ciclos simples no grafo não orientado
 int find_cycles (Graph* graph, int origin, int current, int cycle_size, bool* visited); // Conta ciclos simples em que tal vértice é o de menor valor
+
 double get_max_flow (Graph* graph, int idOrigin, int idDestiny); // Obtém fluxo máximo entre dois vértices
-void reset_flow (Graph* graph, int current, bool* visited);  // Busca em profundidade que passa resetando os fluxos de todas as arestas
 double add_flow (Graph* graph, int current, int goal, bool* visited, double max_flow);  // Obtém caminho aumentador entre dois vértices e o fluxo por este caminho
+void reset_flow (Graph* graph, int current, bool* visited);      // Busca em profundidade que passa resetando os fluxos de todas as arestas
+
 double get_min_path_with_stop (Graph* graph, int idOrigin, int idDestiny, int idStop);  // Retorna o caminho mínimo entre 2 pontos incluindo uma parada no meio
 double get_min_path (Graph* graph, int idOrigin, int idDestiny); // Retorna o caminho mínimo entre 2 pontos
 int djikstra_get_next (double* best, double* vels, int n);       // Retorna o índice do próximo vértice a ser explorado no Djikstra

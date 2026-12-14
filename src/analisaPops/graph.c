@@ -35,8 +35,6 @@ Graph create_graph (popsFile* pops_file, analysisFields pops_field, conectaPopsF
 		not_removed = pops_reg_from_disk(pops_file, &pops_reg, COMPLETE);
 		if (!not_removed) // Aka if removed
 			continue;
-// DEBUG: if (pops_reg.idPoPs > 20) // Reduz número de vértices para conseguir contar ciclos na mão e comparar =D
-// DEBUG: 	break;
 		graph_add_vertex(&graph, &pops_reg); // Acrescenta vértice
 	}
 
@@ -151,6 +149,29 @@ void print_graph (Graph* graph) {
 		printf("\n");
 	}
 }
+  
+/*
+ * Função: destroy_graph
+ * Visão geral: Libera o grafo da RAM
+ * Entradas: (Graph*) do grafo
+ * Saída: --
+ * Trabalha com disco: Não
+ */
+void destroy_graph (Graph* graph) {
+	// Liberas as listas de arestas
+	for (int i = 0; i < graph->n_vertex; i++) {
+		if (graph->vertex[i]->connections) // Se houver lista
+			list_destroy(&graph->vertex[i]->connections);
+		free(graph->vertex[i]); // Libera os vértices
+	}
+
+	// Libera o grafo
+	free(graph->vertex);
+	graph->vertex = NULL;
+	graph->n_vertex = 0;
+}
+
+/*==================== Graph Algorithms ====================*/
 
 /*
  * Função: count_cycles
@@ -423,27 +444,6 @@ int djikstra_get_next (double* best, double* vels, int n) {
 
 	return min_i;
 }
-  
-/*
- * Função: destroy_graph
- * Visão geral: Libera o grafo da RAM
- * Entradas: (Graph*) do grafo
- * Saída: --
- * Trabalha com disco: Não
- */
-void destroy_graph (Graph* graph) {
-	// Liberas as listas de arestas
-	for (int i = 0; i < graph->n_vertex; i++) {
-		if (graph->vertex[i]->connections) // Se houver lista
-			list_destroy(&graph->vertex[i]->connections);
-		free(graph->vertex[i]); // Libera os vértices
-	}
-
-	// Libera o grafo
-	free(graph->vertex);
-	graph->vertex = NULL;
-	graph->n_vertex = 0;
-}
 
 /*
  * Função: print_vertex
@@ -490,8 +490,8 @@ void print_aresta (Aresta* a) {
 		printf(" %d Mbps", (int)(1024*a->velocidade));
 }
 
-/*========== Lista ==========*/
-// - Duplamente encadeada
+/*==================== Lista ====================*/
+// - Simplesmente encadeada
 // - Inserção ordenada
 
 /*
