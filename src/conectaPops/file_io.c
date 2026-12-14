@@ -304,7 +304,8 @@ void print_conn_reg (conectaPopsReg* reg, conectaPrintMode mode) {
 	}
 
 	// Começa com espaço no modo MERGE
-	mode == CONN_MERGE ? printf(" ") : printf("\n");
+	if (mode == CONN_MERGE)
+		printf(" ");
 
 	// idPoPsConectado
 	if (reg->idPoPsConectado == -1) // Nunca ocorre
