@@ -1,0 +1,30 @@
+1 conectaPoPs.csv conecta.bin
+15 conecta.bin 1 conectaPoPsOrdenado.bin 4
+1 idPoPs
+2 idPoPsConectado
+3 unidadeMedida
+4 velocidade
+8 PoPs.csv PoPs.bin
+15 PoPs.bin 2 PoPsOrdenado.bin 4
+1 idPoPs
+2 nomePoPs
+3 nomePais
+4 siglaPais
+16 PoPsOrdenado.bin idPoPs conectaPoPsOrdenado.bin idPoPs
+17 PoPsOrdenado.bin idPoPs conectaPoPsOrdenado.bin idPoPs
+20 PoPsOrdenado.bin idPoPs conectaPoPsOrdenado.bin idPoPs 4
+1 57 58 9
+2 8 10 9
+3 1 108 51
+4 1 100 10
+19 PoPsOrdenado.bin idPoPs conectaPoPsOrdenado.bin idPoPs 7
+1 57 58
+2 3 9
+3 1 108
+4 1 101
+5 1 9
+6 9 101
+7 34 73
+18 PoPsOrdenado.bin idPoPs conectaPoPsOrdenado.bin idPoPs
+2 conectaPoPsOrdenado.bin
+10 PoPsOrdenado.bin

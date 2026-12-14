@@ -2,9 +2,11 @@
 notes
 info
 storage
-*test*
-*.bin
-*.zip
+gen_conn_case
+orgArq.zip
+*_test*
 *.mkv
 *.mp4
+*_*.bin
 *bkp*
+*tmp*

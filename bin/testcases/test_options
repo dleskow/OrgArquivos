@@ -1,0 +1,112 @@
+// Testa junção dos dois arquivos e grafos
+1 conectaPoPs.csv conecta.bin
+15 conecta.bin 1 conectaPoPsOrdenado.bin 4
+1 idPoPs
+2 idPoPsConectado
+3 unidadeMedida
+4 velocidade
+8 PoPs.csv PoPs.bin
+15 PoPs.bin 2 PoPsOrdenado.bin 4
+1 idPoPs
+2 nomePoPs
+3 nomePais
+4 siglaPais
+16 PoPsOrdenado.bin idPoPs conectaPoPsOrdenado.bin idPoPs
+17 PoPsOrdenado.bin idPoPs conectaPoPsOrdenado.bin idPoPs
+20 PoPsOrdenado.bin idPoPs conectaPoPsOrdenado.bin idPoPs 4
+1 57 58 9
+2 8 10 9
+3 1 108 51
+4 1 100 10
+19 PoPsOrdenado.bin idPoPs conectaPoPsOrdenado.bin idPoPs 7
+1 57 58
+2 3 9
+3 1 108
+4 1 101
+5 1 9
+6 9 101
+7 34 73
+18 PoPsOrdenado.bin idPoPs conectaPoPsOrdenado.bin idPoPs
+
+// Testa ordenação do conectaPopsFile
+15 conecta.bin 1 conectaOrdenado.bin 4
+4 idPoPs
+3 idPoPsConectado
+2 unidadeMedida
+1 velocidade
+2 conectaOrdenado.bin
+
+// Cria conecta.bin bem utilizado
+1 conectaPoPs.csv conecta.bin
+5 conecta.bin 1
+2 idPoPs 73 idPoPsConectado 75
+6 conecta.bin 2
+10 23 NULO NULO
+27 7 NULO "G"
+7 conecta.bin 2
+2 idPoPs 10 velocidade 10
+1 unidadeMedida NULO
+2 velocidade 1 unidadeMedida "G"
+2 velocidade 100 unidadeMedida "M"
+5 conecta.bin 1
+1 unidadeMedida "M"
+2 conecta.bin
+
+// Testa ordenação do popsFile
+15 PoPs.bin 2 PoPsOrdenado.bin 3
+2 nomePoPs
+1 nomePais
+3 siglaPais
+10 PoPsOrdenado.bin
+
+// Testa o básico de UPDATE
+8 PoPs.csv PoPs.bin
+9 PoPs.bin indexaPoPs.bin
+11 PoPs.bin indexaPoPs.bin 1
+1 siglaPais "FR"
+14 PoPs.bin indexaPoPs.bin 1
+1 siglaPais "BR"
+2 nomePais "PARIS" siglaPais "FR"
+11 PoPs.bin indexaPoPs.bin 1
+1 siglaPais "FR"
+
+// Testa o básico de remoção e inserção com WorstFit
+8 PoPs.csv PoPs.bin
+12 PoPs.bin indexaPoPs 1
+1 siglaPais "BR"
+13 PoPs.bin indexaPoPs.bin 7
+3 "CAMPINA GRANDE" "BRAZIL" "BR"
+22 "TERESINA" NULO NULO
+4 "SANTO AMARO DA IMPERATRIZ" "BRAZIL" "SC"
+4 "CAMPINA GRANDE" "BRAZIL" "BR"
+5 "CAMPINA GRANDE" "BRAZIL" "BR"
+6 "CAMPINA GRANDE" "BRAZIL" "BR"
+7 "CAMPINA GRANDE" "BRAZIL" "BR"
+
+10 PoPs.bin
+
+11 PoPs.bin indexaPoPs.bin 2
+1 nomePoPs "FRANKFURT"
+2 nomePoPs "FORTALEZA" siglaPais "BR"
+
+1 conectaPoPs.csv conectaPoPs.bin
+
+2 conectaPoPs.bin
+
+3 conectaPoPs.bin 2
+1 idPoPs 73
+2 velocidade 100 unidadeMedida "G"
+
+4 conectaPoPs.bin 10
+
+5 conectaPoPs.bin 2
+1 velocidade 5
+2 idPoPs 10 idPoPsConectado 20
+
+6 conectaPoPs.bin 2
+3 15 200 "G"
+22 58 20 "M"
+
+7 conectaPoPs.bin 1
+1 idPoPs 3
+2 velocidade 200 unidadeMedida "M"
