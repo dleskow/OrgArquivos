@@ -138,6 +138,10 @@ void graph_add_connection (Graph* graph, conectaPopsReg* reg) {
  */
 void print_graph (Graph* graph) {
 	for (int i = 0; i < graph->n_vertex; i++) {
+		// Não printa vértices sem arestas
+		if (!graph->vertex[i]->connections)
+			continue;
+
 		// Printa o vértice
 		print_vertex(graph->vertex[i]);
 
@@ -216,8 +220,14 @@ double get_max_flow (Graph* graph, int idOrigin, int idDestiny) {
 	if (idOrigin == -1 || idDestiny == -1)  // Se algum vértice não existe
 		return -1;
 	bool* visited = (bool*)calloc(graph->n_vertex, sizeof(bool));
+
 	// Inicializa fluxos
-	reset_flow_call(graph);
+	for (int i = 0; i < graph->n_vertex; i++)
+		if (!visited[i])
+			reset_flow(graph, i, visited);
+	// Reinicializa array de visitados
+	for (int i = 0; i < graph->n_vertex; i++)
+		visited[i] = false;
 
 	// Enquanto houver caminho, ir aumentando o fluxo
 	double added_flow;
@@ -246,6 +256,7 @@ double add_flow (Graph* graph, int current, int goal, bool* visited, double max_
 	int index;
 	double result = -1;
 	double current_max_flow;
+
 	// Procura caminho aumentador por DFS
 	for (Aresta* a = graph->vertex[current]->connections; a != NULL; a = a->next) {
 		// Pega índice e verifica se já foi visitado ou se há fluxo disponível
@@ -256,12 +267,9 @@ double add_flow (Graph* graph, int current, int goal, bool* visited, double max_
 		// Verifica se encontrou
 		current_max_flow = (max_flow == -1 || a->available_flow < max_flow) ? a->available_flow : max_flow; // Passa o máximo de fluxo possível
 		if (index == goal) {
-// DEBUG: printf("Found a way! (%lf)\n", current_max_flow);
-// DEBUG: printf("\tReturning... %d-%d %lf/%lf <- ", graph->vertex[current]->idPoPs, graph->vertex[index]->idPoPs, a->available_flow, a->velocidade);
 			a->available_flow -= current_max_flow;
 			if (a->pair)
 				a->pair->available_flow -= current_max_flow;
-// DEBUG: printf("%lf/%lf\n", a->available_flow, a->velocidade);
 			visited[current] = false; // Reseta o array
 			return current_max_flow;
 		}
@@ -270,11 +278,9 @@ double add_flow (Graph* graph, int current, int goal, bool* visited, double max_
 		result = add_flow(graph, index, goal, visited, current_max_flow);
 		// Se encontrou, atualiza o fluxo disponível na aresta e continua a voltar o caminho
 		if (result != -1) {
-// DEBUG: printf("\tReturning... %d-%d %lf/%lf <- ", graph->vertex[current]->idPoPs, graph->vertex[index]->idPoPs, a->available_flow, a->velocidade);
 			a->available_flow -= result;
 			if (a->pair)
 				a->pair->available_flow -= result;
-// DEBUG: printf("%lf/%lf\n", a->available_flow, a->velocidade);
 			visited[current] = false; // Reseta o array
 			return result;
 		}
@@ -285,31 +291,14 @@ double add_flow (Graph* graph, int current, int goal, bool* visited, double max_
 	return -1;
 }
 
-// TODO: Modularizar e juntar com a contagem de ciclos
 /*
- * Função: reset_flow_call
- * Visão geral: Chama o DFS que vai resetar os fluxos de todas as arestas
- * Entradas: (Graph*) do grafo
- * Saída: --
- * Trabalha com disco: Não
- */
-void reset_flow_call (Graph* graph) {
-	bool* visited = (bool*)calloc(graph->n_vertex, sizeof(bool));
-	for (int i = 0; i < graph->n_vertex; i++)
-		if (!visited[i])
-			reset_flow_DFS(graph, i, visited);
-	free(visited);
-}
-
-// TODO: Modularizar e juntar com a contagem de ciclos
-/*
- * Função: reset_flow_DFS
+ * Função: reset_flow
  * Visão geral: Busca em profundidade que passa resetando os fluxos de todas as arestas
  * Entradas: (Graph*) do grafo, (int) do vértice atual e (bool*) do array de visitados
  * Saída: --
  * Trabalha com disco: Não
  */
-void reset_flow_DFS (Graph* graph, int current, bool* visited) {
+void reset_flow (Graph* graph, int current, bool* visited) {
 	visited[current] = true;
 	int index;
 	// Percorre o grafo em profundidade resetando o fluxo das arestas
@@ -323,7 +312,7 @@ void reset_flow_DFS (Graph* graph, int current, bool* visited) {
 			continue;
 
 		// Chamada recursiva = DFS
-		reset_flow_DFS(graph, index, visited);
+		reset_flow(graph, index, visited);
 	}
 }
 
@@ -374,10 +363,8 @@ double get_min_path (Graph* graph, int idOrigin, int idDestiny) {
 	if (current == -1 || goal == -1) // Se algum vértice não existe
 		return -1;
 	int index;
-// DEBUG: printf("%d->%d\n", idOrigin, idDestiny, current, goal);
 	best[current] = 0;
 	for (int i = 0; i < graph->n_vertex; i++) {
-// DEBUG: printf("Current=%d, goal=%d\n", graph->vertex[current]->idPoPs, graph->vertex[goal]->idPoPs);
 		// Verifica novas opções de caminho mínimo
 		for (Aresta* a = graph->vertex[current]->connections; a != NULL; a = a->next) {
 			// Pega índice e verifica se já está fixo
@@ -389,19 +376,12 @@ double get_min_path (Graph* graph, int idOrigin, int idDestiny) {
 			path = best[current] + a->velocidade;
 			if (vels[index] == -1 || path < vels[index])
 				vels[index] = path;
-// DEBUG: printf("\tCurrent=%d=%3d\n", a->idPoPsConectado, (int)(1024.0*vels[index]));
 		}
-// DEBUG: printf("Vec: ");
-// DEBUG: for (int i = 0; i < graph->n_vertex; i++)
-// DEBUG: 	if (best[i] == -1 && vels[i] != -1)
-// DEBUG: 		printf("%d=%d ", graph->vertex[i]->idPoPs, (int)(1024.0*vels[i]));
-// DEBUG: printf("\n");
 
 		// Pega o próximo e verifica se acabou
 		current = djikstra_get_next(best, vels, graph->n_vertex);
 		if (current == -1) // Se não há mais para onde ir, encerra
 			break;
-// DEBUG: printf("current <- %d\n", graph->vertex[current]->idPoPs);
 
 		// Explora o próximo
 		best[current] = vels[current];
@@ -413,7 +393,6 @@ double get_min_path (Graph* graph, int idOrigin, int idDestiny) {
 	path = best[goal]; // Salva antes do free
 	free(best);
 	free(vels);
-// DEBUG: printf("========== Min_path=%lf ==========\n", path);
 	return path;
 }
 
@@ -533,7 +512,6 @@ Aresta* list_add_element (List* head, int idPoPsConectado, double velocidade) {
 
 	// Insere na lista
 	if (*head == NULL) { // Se lista vazia
-		aresta->prev = NULL;
 		aresta->next = NULL;
 		*head = aresta;
 		return aresta;
@@ -548,14 +526,11 @@ Aresta* list_add_element (List* head, int idPoPsConectado, double velocidade) {
 	}
 
 	// Insere na posição correta
-	aresta->prev = previous;
 	aresta->next = next;
 	if (previous) // Verifica inserção no início
 		previous->next = aresta;
 	else
 		*head = aresta;
-	if (next) // Verifica inserção em último
-		next->prev = aresta;
 
 	return aresta;
 }

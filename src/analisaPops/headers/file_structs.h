@@ -34,7 +34,6 @@ struct Aresta {
 	double velocidade;     // Velocidade (Gbi/s)
 	double available_flow; // Para calcular o fluxo máximo --> guarda de informação quanto ainda pode passar por lá
 	Aresta* pair;          // Link fácil para a aresta pareada --> ajuda na atualização do fluxo
-	Aresta* prev;          // Encadeamento da lista: anterior --> Não realmente utilizado... TODO: remover
 	Aresta* next;          // Encadeamento da lista: próximo
 };
 
