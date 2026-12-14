@@ -22,8 +22,10 @@ void merge_files (popsFile* pops_file, analysisFields pops_field, conectaPopsFil
 	// Percorre arquivos: para todo popsReg, lê todas suas conexões
 	long long int pops_pos = POPS_HEADER_SIZE;
 	int conn_rrn = 0;
+
 	popsReg pops_reg = {'0', 0, -1, -1, '$', '\0', '\0'};
 	conectaPopsReg conn_reg = {'0', -1, -1, -1, -1, '$'};
+
 	bool not_removed, pops_conn;
 	bool any_conn = false;
 
@@ -264,6 +266,7 @@ bool compare_fields (void* reg1, void* reg2, dataType type, analysisFields* orde
 				break;
 			}
 		}
+		return true; // Retorno padrão se todos os campos derem empate, garantindo uma ordenação estável
 	} else if (type == CONN) {
 		conectaPopsReg* a = reg1;
 		conectaPopsReg* b = reg2;
@@ -292,6 +295,7 @@ bool compare_fields (void* reg1, void* reg2, dataType type, analysisFields* orde
 				break;
 			}
 		}
+		return true; // Retorno padrão se todos os campos derem empate, garantindo uma ordenação estável
 	} else if (type == GRAPH) { // Só precisa ordenar por idPoPs
 		Vertex* a = reg1;
 		Vertex* b = reg2;

@@ -45,7 +45,8 @@ int main(int argc, char* argv[]) {
 			// Lê nomes de arquivos e tipo
 			scanf("%s%d", name_input, &type);
 			type == POPS ? strcpy(pops_file.name, name_input) : strcpy(conn_file.name, name_input);
-			scanf("%s%d", name_input, &searches);
+			scanf("%s%d", name_input, &searches); // Apesar de estar copiando para a string name_input, o que está sendo copiado é o name_output
+												//   que será usado nos métodos create_ordered_...()
 
 			// Lê campos de ordenação
 			for (int i = 0, index; i < searches; i++) {
