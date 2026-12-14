@@ -1,6 +1,6 @@
 all:
 	gcc -o storage src/main.c src/conectaPops/*.c src/pops/*.c src/analisaPops/*.c src/fornecidas.c
-	cp storage bin/storage
+	cp storage bin/storage 2>/dev/null || true
 run:
 	./storage
 zip:
