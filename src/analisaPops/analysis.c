@@ -36,25 +36,38 @@ void merge_files (popsFile* pops_file, analysisFields pops_field, conectaPopsFil
 		pops_conn = false; // Espera uma conexão para printar o registro
 
 		// Lê todas suas conexões correspondentes
-		do {
+		while ((!not_removed || conn_reg.idPoPs <= pops_reg.idPoPs) && conn_rrn <= conn_file->head.proxRRN) { // (removido ou id <= procurado) e não acabou conectaPopsFile
 			// Printa o último conectaPopsReg lido, quando cabível
 			if (not_removed && conn_reg.idPoPs == pops_reg.idPoPs) {
+				// Lida com verificações de existência de conexões
 				if (!pops_conn) { // Havendo conexões, printa o registro
 					if (!any_conn) // Existe algum registro printado
 						any_conn = true;
 					pops_conn = true;
 					print_pops_reg(&pops_reg, POPS_MERGE);
 				}
+
+				// Printa conexão
 				print_conn_reg(&conn_reg, CONN_MERGE);
 			}
 
 			// Lê o próximo conectaPopsReg somente se este já foi utilizado (ou se nunca será)
 			if (conn_reg.idPoPs > pops_reg.idPoPs)
 				continue;
+
+			// Se o último registro já acabou de ser utilizado, encerra de vez a leitura das conexões
+			if (conn_rrn == conn_file->head.proxRRN) {
+				conn_rrn++;
+				break;
+			}
+
+			// Lê próximo conectaPopsReg
 			not_removed = conn_reg_from_disk(conn_file, &conn_reg);
 			conn_rrn++;
-		} while ((!not_removed || conn_reg.idPoPs <= pops_reg.idPoPs) && conn_rrn < conn_file->head.proxRRN); // (removido ou id <= procurado) e não acabou conectaPopsFile
-		if (pops_conn) // Se houve registro, quebra a linha
+		}
+
+		// Se houve registro, quebra a linha
+		if (pops_conn)
 			printf("\n");
 	}
 
